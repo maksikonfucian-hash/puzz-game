@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import {
   Pressable,
@@ -8,13 +7,12 @@ import {
   View,
 } from 'react-native';
 
+import { ProductionIcon } from '../art/ProductionArt';
 import {
   colors,
   opacity,
   radii,
-  shadows,
   spacing,
-  touchTargets,
   typography,
 } from '../../theme/gameTheme';
 
@@ -32,9 +30,9 @@ export function LevelSelector({
   return (
     <View>
       <View style={styles.headingRow}>
-        <Text style={styles.heading}>Choose a level</Text>
+        <Text style={styles.heading}>Levels</Text>
         <Text style={styles.progress}>
-          {Object.keys(bestMoves).length}/{levelCount}
+          {Object.keys(bestMoves).length} of {levelCount}
         </Text>
       </View>
       <ScrollView
@@ -62,35 +60,41 @@ export function LevelSelector({
               onPress={() => onSelectLevel(levelNumber)}
               style={({ pressed }) => [
                 styles.level,
-                unlocked && styles.levelUnlocked,
                 completed && styles.levelCompleted,
-                pressed && styles.levelPressed,
                 !unlocked && styles.levelLocked,
+                pressed && styles.levelPressed,
               ]}
             >
-              <View style={styles.levelTop}>
-                <Text
-                  style={[
-                    styles.levelNumber,
-                    unlocked && styles.levelNumberUnlocked,
-                  ]}
-                >
-                  {levelNumber}
-                </Text>
-                <Ionicons
-                  name={completed ? 'checkmark-circle' : unlocked ? 'play-circle' : 'lock-closed'}
-                  size={19}
-                  color={
-                    completed
-                      ? colors.success
-                      : unlocked
-                        ? colors.primary
-                        : colors.textMuted
-                  }
-                />
+              <View style={styles.levelStatus}>
+                {completed ? (
+                  <View style={styles.checkDot}>
+                    <ProductionIcon
+                      name="check"
+                      size={13}
+                      color={colors.surface}
+                    />
+                  </View>
+                ) : !unlocked ? (
+                  <ProductionIcon
+                    name="lock"
+                    size={16}
+                    color={colors.textMuted}
+                  />
+                ) : (
+                  <View style={styles.readyDot} />
+                )}
               </View>
+              <Text
+                style={[
+                  styles.levelNumber,
+                  !unlocked && styles.levelNumberLocked,
+                  completed && styles.levelNumberCompleted,
+                ]}
+              >
+                {levelNumber}
+              </Text>
               <Text style={styles.levelMeta}>
-                {completed ? `Best ${best}` : unlocked ? 'Ready' : 'Locked'}
+                {completed ? `Best ${best}` : unlocked ? 'Next' : 'Locked'}
               </Text>
             </Pressable>
           );
@@ -108,57 +112,75 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   heading: {
-    ...typography.heading,
-    color: colors.textPrimary,
+    ...typography.title,
+    color: colors.ink,
   },
   progress: {
-    ...typography.label,
-    color: colors.textSecondary,
+    ...typography.body,
+    color: colors.inkMuted,
   },
   rail: {
     gap: spacing.sm,
     paddingBottom: spacing.xs,
+    paddingRight: spacing.md,
   },
   level: {
-    width: 94,
-    minHeight: 82,
+    width: 82,
+    height: 92,
     padding: spacing.sm,
     borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.gridLine,
-    backgroundColor: colors.cellSurface,
-    justifyContent: 'space-between',
-  },
-  levelUnlocked: {
+    borderWidth: 1.25,
+    borderColor: colors.boardEdge,
     backgroundColor: colors.surface,
-    ...shadows.soft,
+    justifyContent: 'flex-end',
   },
   levelCompleted: {
     borderColor: colors.success,
-    backgroundColor: colors.successSoft,
   },
   levelLocked: {
-    opacity: opacity.disabled,
+    backgroundColor: colors.surfaceMuted,
+    opacity: opacity.muted,
   },
   levelPressed: {
     opacity: opacity.pressed,
     transform: [{ scale: 0.97 }],
   },
-  levelTop: {
-    flexDirection: 'row',
+  levelStatus: {
+    position: 'absolute',
+    right: spacing.xs,
+    top: spacing.xs,
+    width: 20,
+    height: 20,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: touchTargets.minimum,
+    justifyContent: 'center',
+  },
+  checkDot: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.success,
+  },
+  readyDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: colors.primary,
   },
   levelNumber: {
-    ...typography.heading,
-    color: colors.textMuted,
+    ...typography.title,
+    color: colors.ink,
   },
-  levelNumberUnlocked: {
-    color: colors.textPrimary,
+  levelNumberCompleted: {
+    color: colors.success,
+  },
+  levelNumberLocked: {
+    color: colors.textMuted,
   },
   levelMeta: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: colors.inkMuted,
+    marginTop: 2,
   },
 });

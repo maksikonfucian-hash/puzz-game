@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import {
   Pressable,
@@ -8,6 +8,11 @@ import {
   View,
 } from 'react-native';
 
+import {
+  BrandMark,
+  ProductionIcon,
+  WallArtwork,
+} from '../art/ProductionArt';
 import { AgentTokenFace } from '../game/AgentToken';
 import type { Direction } from '../../game/engine';
 import {
@@ -34,6 +39,7 @@ export function HomeScreen({
   onPlay,
   onContinue,
   onSelectLevel,
+  onSettings,
   onReset,
   onCancelReset,
   onConfirmReset,
@@ -44,6 +50,7 @@ export function HomeScreen({
   onPlay: () => void;
   onContinue: () => void;
   onSelectLevel: (levelNumber: number) => void;
+  onSettings: () => void;
   onReset: () => void;
   onCancelReset: () => void;
   onConfirmReset: () => void;
@@ -51,25 +58,51 @@ export function HomeScreen({
   const completed = Object.keys(progress.bestMoves).length;
   const continueLevel = Math.max(progress.currentLevel, progress.highestUnlocked);
   const hasProgress = completed > 0 || progress.highestUnlocked > 1;
-  return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={styles.brandRow}>
-        <View style={styles.logoMark}>
-          <Ionicons name="arrow-forward" size={25} color={colors.surface} />
-        </View>
-        <Text style={styles.brand}>Arrow Puzzle</Text>
-      </View>
 
-      <View style={[styles.hero, shadows.soft]}>
-        <View style={styles.preview}>
+  return (
+    <LinearGradient
+      colors={[colors.canvasWarm, colors.canvasCool]}
+      style={styles.screen}
+    >
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.brandRow}>
+          <View style={styles.brandLockup}>
+            <BrandMark size={48} />
+            <View>
+              <Text style={styles.brand}>ARROW</Text>
+              <Text style={styles.brandSmall}>PUZZLE</Text>
+            </View>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Settings"
+            onPress={onSettings}
+            style={({ pressed }) => [
+              styles.iconButton,
+              pressed && styles.buttonPressed,
+            ]}
+          >
+            <ProductionIcon name="settings" size={24} />
+          </Pressable>
+        </View>
+
+        <View
+          accessibilityLabel="Gameplay preview"
+          style={[styles.preview, shadows.soft]}
+        >
+          <View style={styles.previewGrid}>
+            {Array.from({ length: 12 }, (_, index) => (
+              <View key={index} style={styles.previewCell} />
+            ))}
+          </View>
           {([
             { direction: 1 as Direction, variant: 0, style: styles.previewOne },
-            { direction: 0 as Direction, variant: 1, style: styles.previewTwo },
+            { direction: 2 as Direction, variant: 1, style: styles.previewTwo },
             { direction: 3 as Direction, variant: 2, style: styles.previewThree },
+            { direction: 0 as Direction, variant: 3, style: styles.previewFour },
           ]).map((item, index) => (
             <View key={index} style={[styles.previewToken, item.style]}>
               <AgentTokenFace
@@ -79,173 +112,160 @@ export function HomeScreen({
               />
             </View>
           ))}
-          <View style={styles.previewGrid}>
-            {Array.from({ length: 12 }, (_, index) => (
-              <View key={index} style={styles.previewCell} />
-            ))}
+          <View style={styles.previewWall}>
+            <WallArtwork size={66} />
           </View>
         </View>
-        <Text style={styles.heroTitle}>Point everyone to safety.</Text>
-        <Text style={styles.heroCopy}>
-          Tap a clear arrow. Watch nearby agents turn.
-        </Text>
-      </View>
 
-      <View style={styles.progressRow}>
-        <ProgressStat value={`${completed}/${levelCount}`} label="Completed" />
-        <ProgressStat value={`${continueLevel}`} label="Current level" />
-        <ProgressStat
-          value={`${Object.values(progress.bestMoves).filter((moves) => moves > 0).length}`}
-          label="Best runs"
-        />
-      </View>
+        <View style={styles.continueMeta}>
+          <View>
+            <Text style={styles.eyebrow}>
+              {hasProgress ? `Level ${continueLevel}` : 'Ready'}
+            </Text>
+            <Text style={styles.continueTitle}>
+              {hasProgress ? 'Continue puzzle' : 'Start playing'}
+            </Text>
+          </View>
+          <Text style={styles.completed}>{completed}/{levelCount}</Text>
+        </View>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={hasProgress ? `Continue level ${continueLevel}` : 'Play'}
-        onPress={hasProgress ? onContinue : onPlay}
-        style={({ pressed }) => [
-          styles.primaryButton,
-          pressed && styles.primaryPressed,
-        ]}
-      >
-        <Text style={styles.primaryText}>
-          {hasProgress ? `Continue · Level ${continueLevel}` : 'Play'}
-        </Text>
-        <Ionicons name="arrow-forward" size={22} color={colors.surface} />
-      </Pressable>
-      {hasProgress && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Replay from level 1"
-          onPress={onPlay}
+          accessibilityLabel={
+            hasProgress ? `Continue level ${continueLevel}` : 'Play'
+          }
+          onPress={hasProgress ? onContinue : onPlay}
           style={({ pressed }) => [
-            styles.secondaryButton,
-            pressed && styles.pressed,
+            styles.primaryButton,
+            pressed && styles.primaryPressed,
           ]}
         >
-          <Ionicons name="refresh-outline" size={20} color={colors.primary} />
-          <Text style={styles.secondaryText}>Replay level 1</Text>
+          <Text style={styles.primaryText}>
+            {hasProgress ? 'Continue' : 'Play'}
+          </Text>
+          <View style={styles.primaryLevel}>
+            <Text style={styles.primaryLevelText}>Level {continueLevel}</Text>
+            <ProductionIcon
+              name="next"
+              size={22}
+              color={colors.arrow}
+            />
+          </View>
         </Pressable>
-      )}
 
-      <View style={styles.selector}>
-        <LevelSelector
-          levelCount={levelCount}
-          highestUnlocked={progress.highestUnlocked}
-          bestMoves={progress.bestMoves}
-          onSelectLevel={onSelectLevel}
-        />
-      </View>
+        <View style={styles.selector}>
+          <LevelSelector
+            levelCount={levelCount}
+            highestUnlocked={progress.highestUnlocked}
+            bestMoves={progress.bestMoves}
+            onSelectLevel={onSelectLevel}
+          />
+        </View>
 
-      {!resetPrompt ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Reset progress"
-          onPress={onReset}
-          style={styles.resetLink}
-        >
-          <Text style={styles.resetLinkText}>Reset progress</Text>
-        </Pressable>
-      ) : (
-        <View style={[styles.confirmCard, shadows.soft]}>
-          <View style={styles.confirmHeading}>
-            <Ionicons name="alert-circle-outline" size={24} color={colors.danger} />
+        {!resetPrompt ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Reset progress"
+            onPress={onReset}
+            style={styles.resetLink}
+          >
+            <Text style={styles.resetLinkText}>Reset progress</Text>
+          </Pressable>
+        ) : (
+          <View style={styles.confirmCard}>
             <View style={styles.confirmCopy}>
-              <Text style={styles.confirmTitle}>Start over?</Text>
+              <Text style={styles.confirmTitle}>Reset all progress?</Text>
               <Text style={styles.confirmBody}>
-                Completed levels and best results will be cleared.
+                Completed levels and best moves will be cleared.
               </Text>
             </View>
+            <View style={styles.confirmActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Cancel reset"
+                onPress={onCancelReset}
+                style={styles.cancelButton}
+              >
+                <Text style={styles.cancelText}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Confirm reset progress"
+                onPress={onConfirmReset}
+                style={styles.dangerButton}
+              >
+                <Text style={styles.dangerText}>Reset</Text>
+              </Pressable>
+            </View>
           </View>
-          <View style={styles.confirmActions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Cancel reset"
-              onPress={onCancelReset}
-              style={styles.cancelButton}
-            >
-              <Text style={styles.cancelText}>Cancel</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Confirm reset progress"
-              onPress={onConfirmReset}
-              style={styles.dangerButton}
-            >
-              <Text style={styles.dangerText}>Reset</Text>
-            </Pressable>
-          </View>
-        </View>
-      )}
-    </ScrollView>
-  );
-}
-
-function ProgressStat({ value, label }: { value: string; label: string }) {
-  return (
-    <View style={styles.stat}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel} numberOfLines={1}>
-        {label}
-      </Text>
-    </View>
+        )}
+      </ScrollView>
+    </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   content: {
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.xs,
     paddingBottom: spacing.xl,
   },
   brandRow: {
-    minHeight: touchTargets.comfortable,
+    minHeight: 58,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.sm,
+  },
+  brandLockup: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  logoMark: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    transform: [{ rotate: '-18deg' }],
   },
   brand: {
-    ...typography.heading,
-    color: colors.textPrimary,
+    fontSize: 20,
+    lineHeight: 21,
+    fontWeight: '900',
+    letterSpacing: 1.3,
+    color: colors.ink,
   },
-  hero: {
-    borderRadius: radii.lg,
+  brandSmall: {
+    ...typography.label,
+    color: colors.inkMuted,
+    letterSpacing: 4.5,
+    marginTop: 2,
+  },
+  iconButton: {
+    width: touchTargets.comfortable,
+    height: touchTargets.comfortable,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.surface,
-    padding: spacing.lg,
-    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.boardEdge,
   },
   preview: {
-    height: 176,
-    borderRadius: radii.lg,
+    height: 226,
+    borderRadius: radii.board,
     backgroundColor: colors.boardSurface,
+    borderWidth: 1.25,
+    borderColor: colors.boardEdge,
     overflow: 'hidden',
-    marginBottom: spacing.md,
   },
   previewGrid: {
     ...StyleSheet.absoluteFillObject,
     flexDirection: 'row',
     flexWrap: 'wrap',
-    opacity: 0.58,
+    padding: spacing.sm,
   },
   previewCell: {
     width: '25%',
     height: '33.333%',
-    borderWidth: 0.75,
+    borderWidth: 0.65,
     borderColor: colors.gridLine,
   },
   previewToken: {
@@ -253,57 +273,58 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   previewOne: {
-    left: '9%',
-    top: 26,
+    left: '8%',
+    top: 24,
   },
   previewTwo: {
-    left: '40%',
-    top: 82,
+    left: '34%',
+    top: 24,
   },
   previewThree: {
+    left: '8%',
+    top: 100,
+  },
+  previewFour: {
     right: '8%',
-    top: 30,
+    top: 100,
   },
-  heroTitle: {
-    ...typography.title,
-    color: colors.textPrimary,
-  },
-  heroCopy: {
-    ...typography.body,
-    color: colors.textSecondary,
-    marginTop: spacing.xs,
-  },
-  progressRow: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-    marginVertical: spacing.md,
-  },
-  stat: {
-    flex: 1,
-    minHeight: 68,
-    padding: spacing.sm,
-    borderRadius: radii.md,
-    backgroundColor: colors.surface,
+  previewWall: {
+    position: 'absolute',
+    right: '9%',
+    top: 24,
+    width: 66,
+    height: 66,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  statValue: {
-    ...typography.heading,
-    color: colors.textPrimary,
+  continueMeta: {
+    minHeight: 68,
+    paddingTop: spacing.md,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-  statLabel: {
-    ...typography.caption,
-    color: colors.textSecondary,
+  eyebrow: {
+    ...typography.label,
+    color: colors.inkMuted,
+  },
+  continueTitle: {
+    ...typography.title,
+    color: colors.ink,
+    marginTop: 1,
+  },
+  completed: {
+    ...typography.body,
+    color: colors.inkMuted,
   },
   primaryButton: {
-    minHeight: 58,
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.lg,
+    minHeight: 60,
+    borderRadius: radii.lg,
+    paddingHorizontal: spacing.ml,
     backgroundColor: colors.primary,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
+    justifyContent: 'space-between',
     ...shadows.soft,
   },
   primaryPressed: {
@@ -311,77 +332,68 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.98 }],
   },
   primaryText: {
-    ...typography.heading,
-    fontSize: 17,
-    color: colors.surface,
+    ...typography.button,
+    fontSize: 19,
+    color: colors.arrow,
   },
-  secondaryButton: {
-    minHeight: touchTargets.comfortable,
-    marginTop: spacing.xs,
-    borderRadius: radii.md,
+  primaryLevel: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
+    gap: spacing.sm,
   },
-  secondaryText: {
-    ...typography.label,
-    color: colors.primary,
-  },
-  pressed: {
-    opacity: opacity.pressed,
+  primaryLevelText: {
+    ...typography.body,
+    color: colors.arrow,
+    opacity: 0.82,
   },
   selector: {
     marginTop: spacing.lg,
   },
   resetLink: {
     minHeight: touchTargets.minimum,
-    marginTop: spacing.lg,
+    marginTop: spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
   resetLinkText: {
-    ...typography.label,
-    color: colors.textSecondary,
+    ...typography.caption,
+    color: colors.inkMuted,
   },
   confirmCard: {
-    marginTop: spacing.lg,
+    marginTop: spacing.sm,
     padding: spacing.md,
     borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.boardEdge,
     backgroundColor: colors.surface,
   },
-  confirmHeading: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
   confirmCopy: {
-    flex: 1,
+    marginBottom: spacing.sm,
   },
   confirmTitle: {
-    ...typography.heading,
-    color: colors.textPrimary,
+    ...typography.body,
+    color: colors.ink,
   },
   confirmBody: {
-    ...typography.body,
-    color: colors.textSecondary,
+    ...typography.caption,
+    color: colors.inkMuted,
     marginTop: spacing.xxs,
   },
   confirmActions: {
-    marginTop: spacing.md,
     flexDirection: 'row',
     justifyContent: 'flex-end',
     gap: spacing.xs,
   },
   cancelButton: {
-    minWidth: 90,
+    minWidth: 88,
     minHeight: touchTargets.minimum,
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cancelText: {
-    ...typography.label,
-    color: colors.textSecondary,
+    ...typography.body,
+    color: colors.inkMuted,
   },
   dangerButton: {
     minWidth: 96,
@@ -392,7 +404,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dangerText: {
-    ...typography.label,
+    ...typography.body,
     color: colors.surface,
+  },
+  buttonPressed: {
+    opacity: opacity.pressed,
+    transform: [{ scale: 0.97 }],
   },
 });

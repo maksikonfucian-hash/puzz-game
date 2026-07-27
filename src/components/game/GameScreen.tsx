@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import React, {
   useCallback,
   useEffect,
@@ -16,6 +16,11 @@ import {
 } from 'react-native';
 
 import {
+  ProductionIcon,
+  type ProductionIconName,
+  SuccessBadge,
+} from '../art/ProductionArt';
+import {
   createGameState,
   tryMove,
   type Direction,
@@ -26,6 +31,7 @@ import {
 import {
   colors,
   durations,
+  layout,
   opacity,
   radii,
   shadows,
@@ -50,6 +56,7 @@ type GameScreenProps = {
   onLevelComplete: (levelNumber: number, moves: number) => void;
   onHome: () => void;
   onNext: (levelNumber: number) => void;
+  hasNext: boolean;
 };
 
 export function GameScreen({
@@ -60,6 +67,7 @@ export function GameScreen({
   onLevelComplete,
   onHome,
   onNext,
+  hasNext,
 }: GameScreenProps) {
   const { width, height } = useWindowDimensions();
   const [game, setGame] = useState<GameState>(() => createGameState(level));
@@ -297,8 +305,8 @@ export function GameScreen({
     onNext(level.level + 1);
   }, [invalidateSession, level.level, onNext]);
 
-  const maxBoardWidth = Math.max(280, width - spacing.xl);
-  const maxBoardHeight = Math.max(260, height - 248);
+  const maxBoardWidth = Math.max(280, width * layout.boardWidthRatio);
+  const maxBoardHeight = Math.max(240, height - 198);
   const tutorialAgentId =
     tutorial === 'tap'
       ? hintCandidates[0]?.id ?? null
@@ -310,17 +318,24 @@ export function GameScreen({
       ? savedBestMoves
       : Math.min(savedBestMoves ?? winMoveCount, winMoveCount);
 
+  const showsObjective = level.level <= 3 || tutorial !== null;
+
   return (
-    <View style={styles.screen}>
+    <LinearGradient
+      colors={[colors.canvasWarm, colors.canvasCool]}
+      style={styles.screen}
+    >
       <GameHeader
         level={level.level}
         moves={moves}
         onHome={handleHome}
         onRestart={handleRestart}
       />
-      <Text style={styles.objective} numberOfLines={1}>
-        Evacuate everyone
-      </Text>
+      {showsObjective && (
+        <Text style={styles.objective} numberOfLines={1}>
+          Tap a clear arrow
+        </Text>
+      )}
 
       <View style={styles.boardArea}>
         <GameBoard
@@ -339,7 +354,7 @@ export function GameScreen({
         />
         {blockedFeedback && (
           <View style={styles.feedbackPill}>
-            <Ionicons name="alert-circle" size={18} color={colors.danger} />
+            <View style={styles.feedbackDot} />
             <Text style={styles.feedbackText} numberOfLines={1}>
               {blockedMessage(blockedFeedback.blocker)}
             </Text>
@@ -365,12 +380,14 @@ export function GameScreen({
               styles.buttonDisabled,
           ]}
         >
-          <Ionicons name="bulb-outline" size={21} color={colors.primary} />
+          <ProductionIcon name="hint" size={21} color={colors.primary} />
           <Text style={styles.hintButtonText}>Hint</Text>
         </Pressable>
-        <Text style={styles.controlCaption} numberOfLines={1}>
-          Follow each arrow to a clear edge
-        </Text>
+        {hintAgentId !== null && (
+          <Text style={styles.controlCaption} numberOfLines={1}>
+            Clear path highlighted
+          </Text>
+        )}
       </View>
 
       {tutorial && (
@@ -385,12 +402,12 @@ export function GameScreen({
           moves={winMoveCount}
           perfectMoves={level.perfectMoves}
           bestMoves={bestMoves ?? winMoveCount}
-          hasNext={level.level < 10}
+          hasNext={hasNext}
           onNext={handleNext}
           onHome={handleHome}
         />
       )}
-    </View>
+    </LinearGradient>
   );
 }
 
@@ -408,7 +425,7 @@ function GameHeader({
   return (
     <View style={styles.header}>
       <IconButton
-        icon="home-outline"
+        icon="home"
         label="Home"
         onPress={onHome}
       />
@@ -421,7 +438,7 @@ function GameHeader({
           <Text style={styles.movesLabel}>moves</Text>
         </View>
         <IconButton
-          icon="refresh"
+          icon="restart"
           label="Restart level"
           onPress={onRestart}
         />
@@ -435,7 +452,7 @@ function IconButton({
   label,
   onPress,
 }: {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
+  icon: ProductionIconName;
   label: string;
   onPress: () => void;
 }) {
@@ -449,7 +466,7 @@ function IconButton({
         pressed && styles.buttonPressed,
       ]}
     >
-      <Ionicons name={icon} size={23} color={colors.textPrimary} />
+      <ProductionIcon name={icon} size={23} color={colors.ink} />
     </Pressable>
   );
 }
@@ -468,7 +485,7 @@ function TutorialCard({
   };
   return (
     <View style={[styles.tutorialCard, shadows.soft]}>
-      <Ionicons name="sparkles" size={19} color={colors.primary} />
+      <ProductionIcon name="hint" size={19} color={colors.primary} />
       <Text style={styles.tutorialText} numberOfLines={2}>
         {copy[kind]}
       </Text>
@@ -478,7 +495,7 @@ function TutorialCard({
         onPress={onDismiss}
         style={styles.tutorialClose}
       >
-        <Ionicons name="close" size={21} color={colors.textSecondary} />
+        <ProductionIcon name="close" size={21} color={colors.inkMuted} />
       </Pressable>
     </View>
   );
@@ -525,17 +542,22 @@ function WinOverlay({
           ))}
         </View>
         <View style={styles.successIcon}>
-          <Ionicons name="checkmark" size={32} color={colors.success} />
+          <SuccessBadge size={68} />
         </View>
-        <Text style={styles.winTitle}>Level complete</Text>
-        <Text style={styles.winSummary}>
-          {moves} moves · best {bestMoves}
-        </Text>
-        <Text style={styles.perfectSummary}>
-          {moves <= perfectMoves
-            ? 'Perfect route!'
-            : `Perfect route: ${perfectMoves} moves`}
-        </Text>
+        <View style={styles.winHeading}>
+          <View>
+            <Text style={styles.winEyebrow}>Puzzle solved</Text>
+            <Text style={styles.winTitle}>Level clear</Text>
+          </View>
+          <Text style={styles.perfectSummary}>
+            {moves <= perfectMoves ? 'Perfect' : `Target ${perfectMoves}`}
+          </Text>
+        </View>
+        <View style={styles.winStats}>
+          <WinStat value={moves} label="Moves" />
+          <WinStat value={bestMoves} label="Best" />
+          <WinStat value={perfectMoves} label="Perfect" />
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={hasNext ? 'Next level' : 'Home'}
@@ -548,10 +570,10 @@ function WinOverlay({
           <Text style={styles.primaryButtonText}>
             {hasNext ? 'Next level' : 'Home'}
           </Text>
-          <Ionicons
-            name={hasNext ? 'arrow-forward' : 'home-outline'}
+          <ProductionIcon
+            name={hasNext ? 'next' : 'home'}
             size={21}
-            color={colors.surface}
+            color={colors.arrow}
           />
         </Pressable>
         {hasNext && (
@@ -570,6 +592,15 @@ function WinOverlay({
         </View>
       </View>
     </Modal>
+  );
+}
+
+function WinStat({ value, label }: { value: number; label: string }) {
+  return (
+    <View style={styles.winStat}>
+      <Text style={styles.winStatValue}>{value}</Text>
+      <Text style={styles.winStatLabel}>{label}</Text>
+    </View>
   );
 }
 
@@ -603,15 +634,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   header: {
-    minHeight: 66,
+    minHeight: 58,
     paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   levelTitle: {
-    ...typography.heading,
-    color: colors.textPrimary,
+    ...typography.title,
+    fontSize: 21,
+    color: colors.ink,
     flex: 1,
     textAlign: 'center',
     marginHorizontal: spacing.xs,
@@ -629,14 +661,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.gridLine,
+    borderColor: colors.boardEdge,
   },
   movesPill: {
     minHeight: touchTargets.minimum,
-    minWidth: 68,
+    minWidth: 76,
     paddingHorizontal: spacing.sm,
     borderRadius: radii.pill,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.boardEdge,
     flexDirection: 'row',
     gap: spacing.xxs,
     alignItems: 'center',
@@ -644,30 +678,30 @@ const styles = StyleSheet.create({
   },
   movesValue: {
     ...typography.heading,
-    color: colors.primary,
+    color: colors.ink,
   },
   movesLabel: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: colors.inkMuted,
   },
   objective: {
-    ...typography.body,
-    color: colors.textSecondary,
+    ...typography.caption,
+    color: colors.inkMuted,
     textAlign: 'center',
-    maxHeight: 40,
+    maxHeight: 28,
     paddingHorizontal: spacing.md,
-    paddingBottom: spacing.xs,
+    paddingBottom: spacing.xxs,
   },
   boardArea: {
-    flex: 1,
-    minHeight: 280,
+    flexGrow: 0,
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingBottom: spacing.xs,
+    justifyContent: 'flex-start',
+    paddingTop: spacing.xxs,
+    paddingBottom: spacing.xxs,
   },
   feedbackPill: {
     position: 'absolute',
-    bottom: spacing.xxs,
+    bottom: spacing.sm,
     maxWidth: '90%',
     minHeight: 36,
     paddingHorizontal: spacing.sm,
@@ -677,21 +711,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
   },
+  feedbackDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: colors.danger,
+  },
   feedbackText: {
     ...typography.caption,
     color: colors.danger,
     flexShrink: 1,
   },
   controls: {
-    minHeight: 64,
+    minHeight: 58,
     paddingHorizontal: spacing.md,
-    paddingBottom: spacing.sm,
+    paddingTop: spacing.xxs,
+    paddingBottom: spacing.xs,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
   hintButton: {
-    minWidth: 96,
+    minWidth: 92,
     minHeight: touchTargets.minimum,
     paddingHorizontal: spacing.md,
     borderRadius: radii.pill,
@@ -702,12 +743,12 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   hintButtonText: {
-    ...typography.label,
+    ...typography.body,
     color: colors.primary,
   },
   controlCaption: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: colors.inkMuted,
     flex: 1,
     textAlign: 'right',
   },
@@ -715,11 +756,13 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: spacing.md,
     right: spacing.md,
-    bottom: 76,
+    bottom: 66,
     minHeight: 58,
     paddingLeft: spacing.md,
     borderRadius: radii.md,
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.boardEdge,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
@@ -727,7 +770,7 @@ const styles = StyleSheet.create({
   },
   tutorialText: {
     ...typography.body,
-    color: colors.textPrimary,
+    color: colors.ink,
     flex: 1,
   },
   tutorialClose: {
@@ -746,44 +789,73 @@ const styles = StyleSheet.create({
   winOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: colors.overlay,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.lg,
+    justifyContent: 'flex-end',
     zIndex: 20,
   },
   winCard: {
     width: '100%',
-    maxWidth: 360,
-    padding: spacing.lg,
-    borderRadius: radii.lg,
-    backgroundColor: colors.surfaceRaised,
-    alignItems: 'center',
-    overflow: 'hidden',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.lg,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    backgroundColor: colors.surface,
+    overflow: 'visible',
   },
   successIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: colors.successSoft,
+    position: 'absolute',
+    top: -35,
+    alignSelf: 'center',
+    width: 70,
+    height: 70,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.sm,
+  },
+  winHeading: {
+    marginTop: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+  },
+  winEyebrow: {
+    ...typography.label,
+    color: colors.success,
+    marginBottom: 2,
   },
   winTitle: {
     ...typography.title,
-    color: colors.textPrimary,
-    textAlign: 'center',
-  },
-  winSummary: {
-    ...typography.body,
-    color: colors.textSecondary,
-    marginTop: spacing.xs,
+    fontSize: 28,
+    lineHeight: 32,
+    color: colors.ink,
   },
   perfectSummary: {
-    ...typography.label,
+    ...typography.body,
     color: colors.success,
-    marginTop: spacing.xxs,
-    marginBottom: spacing.lg,
+    marginBottom: 3,
+  },
+  winStats: {
+    marginVertical: spacing.lg,
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  winStat: {
+    flex: 1,
+    minHeight: 72,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  winStatValue: {
+    ...typography.title,
+    color: colors.ink,
+  },
+  winStatLabel: {
+    ...typography.label,
+    color: colors.inkMuted,
+    fontSize: 10,
+    lineHeight: 13,
+    marginTop: 2,
   },
   primaryButton: {
     width: '100%',
@@ -801,9 +873,8 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.98 }],
   },
   primaryButtonText: {
-    ...typography.label,
-    color: colors.surface,
-    fontSize: 16,
+    ...typography.button,
+    color: colors.arrow,
   },
   secondaryButton: {
     minHeight: touchTargets.minimum,
@@ -813,11 +884,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   secondaryButtonText: {
-    ...typography.label,
-    color: colors.textSecondary,
+    ...typography.body,
+    color: colors.inkMuted,
   },
   particles: {
     ...StyleSheet.absoluteFillObject,
+    overflow: 'visible',
   },
   particle: {
     position: 'absolute',

@@ -1,5 +1,4 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -13,8 +12,14 @@ import {
   View,
 } from 'react-native';
 
+import { BrandMark } from './components/art/ProductionArt';
 import { GameScreen } from './components/game/GameScreen';
 import { HomeScreen } from './components/home/HomeScreen';
+import {
+  DEFAULT_PREFERENCES,
+  SettingsOverlay,
+  type UserPreferences,
+} from './components/settings/SettingsOverlay';
 import levelsSource from './data/levels.json';
 import { parseLevels } from './game/engine';
 import {
@@ -25,6 +30,7 @@ import {
 } from './theme/gameTheme';
 
 const STORAGE_KEY = 'ARROW_PUZZLE_PROGRESS_V1';
+const PREFERENCES_KEY = 'ARROW_PUZZLE_PREFERENCES_V1';
 const levels = parseLevels(levelsSource);
 
 type Progress = {
@@ -49,6 +55,9 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
   const [currentLevelNumber, setCurrentLevelNumber] = useState(1);
   const [resetPrompt, setResetPrompt] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [preferences, setPreferences] =
+    useState<UserPreferences>(DEFAULT_PREFERENCES);
 
   const currentLevel = useMemo(
     () =>
@@ -58,19 +67,47 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then((stored) => {
-        if (!active || !stored) return;
-        try {
-          const parsed = JSON.parse(stored) as Partial<Progress>;
-          setProgress({
-            currentLevel: positiveLevel(parsed.currentLevel),
-            highestUnlocked: positiveLevel(parsed.highestUnlocked),
-            bestMoves: parsed.bestMoves ?? {},
-            tutorialSeen: parsed.tutorialSeen ?? {},
-          });
-        } catch {
-          setProgress(EMPTY_PROGRESS);
+    Promise.all([
+      AsyncStorage.getItem(STORAGE_KEY),
+      AsyncStorage.getItem(PREFERENCES_KEY),
+    ])
+      .then(([storedProgress, storedPreferences]) => {
+        if (!active) return;
+        if (storedProgress) {
+          try {
+            const parsed = JSON.parse(storedProgress) as Partial<Progress>;
+            setProgress({
+              currentLevel: positiveLevel(parsed.currentLevel),
+              highestUnlocked: positiveLevel(parsed.highestUnlocked),
+              bestMoves: parsed.bestMoves ?? {},
+              tutorialSeen: parsed.tutorialSeen ?? {},
+            });
+          } catch {
+            setProgress(EMPTY_PROGRESS);
+          }
+        }
+        if (storedPreferences) {
+          try {
+            const parsed = JSON.parse(
+              storedPreferences,
+            ) as Partial<UserPreferences>;
+            setPreferences({
+              sound:
+                typeof parsed.sound === 'boolean'
+                  ? parsed.sound
+                  : DEFAULT_PREFERENCES.sound,
+              haptics:
+                typeof parsed.haptics === 'boolean'
+                  ? parsed.haptics
+                  : DEFAULT_PREFERENCES.haptics,
+              reducedMotion:
+                typeof parsed.reducedMotion === 'boolean'
+                  ? parsed.reducedMotion
+                  : DEFAULT_PREFERENCES.reducedMotion,
+            });
+          } catch {
+            setPreferences(DEFAULT_PREFERENCES);
+          }
         }
       })
       .finally(() => {
@@ -87,6 +124,11 @@ export default function App() {
       void AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       return next;
     });
+  }
+
+  function updatePreferences(next: UserPreferences) {
+    setPreferences(next);
+    void AsyncStorage.setItem(PREFERENCES_KEY, JSON.stringify(next));
   }
 
   function loadLevel(levelNumber: number) {
@@ -134,6 +176,7 @@ export default function App() {
     void AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(EMPTY_PROGRESS));
     setCurrentLevelNumber(1);
     setResetPrompt(false);
+    setSettingsOpen(false);
     setScreen('home');
   }
 
@@ -141,7 +184,7 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar style="dark" backgroundColor={colors.background} />
+      <StatusBar style="dark" backgroundColor={colors.canvasWarm} />
       {screen === 'home' && (
         <HomeScreen
           progress={progress}
@@ -152,6 +195,7 @@ export default function App() {
             loadLevel(Math.max(progress.currentLevel, progress.highestUnlocked))
           }
           onSelectLevel={loadLevel}
+          onSettings={() => setSettingsOpen(true)}
           onReset={() => setResetPrompt(true)}
           onCancelReset={() => setResetPrompt(false)}
           onConfirmReset={resetProgress}
@@ -167,8 +211,16 @@ export default function App() {
           onLevelComplete={completeLevel}
           onHome={() => setScreen('home')}
           onNext={loadLevel}
+          hasNext={currentLevel.level < levels.length}
         />
       )}
+      <SettingsOverlay
+        visible={settingsOpen}
+        preferences={preferences}
+        onChange={updatePreferences}
+        onResetProgress={resetProgress}
+        onClose={() => setSettingsOpen(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -201,7 +253,7 @@ function LoadingScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, styles.loadingScreen]}>
-      <StatusBar style="dark" backgroundColor={colors.background} />
+      <StatusBar style="dark" backgroundColor={colors.canvasWarm} />
       <Animated.View
         style={[
           styles.loadingMark,
@@ -223,7 +275,7 @@ function LoadingScreen() {
           },
         ]}
       >
-        <Ionicons name="arrow-forward" size={31} color={colors.surface} />
+        <BrandMark size={68} />
       </Animated.View>
       <Text style={styles.loadingTitle}>Arrow Puzzle</Text>
     </SafeAreaView>
@@ -239,18 +291,17 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     paddingTop: Platform.OS === 'android' ? NativeStatusBar.currentHeight ?? 0 : 0,
-    backgroundColor: colors.background,
+    backgroundColor: colors.canvasWarm,
   },
   loadingScreen: {
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.md,
+    backgroundColor: colors.canvasWarm,
   },
   loadingMark: {
     width: 68,
     height: 68,
-    borderRadius: radii.lg,
-    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },

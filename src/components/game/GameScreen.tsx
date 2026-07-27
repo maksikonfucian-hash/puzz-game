@@ -839,7 +839,7 @@ const styles = StyleSheet.create({
   winCard: {
     width: '100%',
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
+    paddingTop: spacing.lg,
     paddingBottom: spacing.lg,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
@@ -856,7 +856,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   winHeading: {
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
@@ -878,13 +878,13 @@ const styles = StyleSheet.create({
     marginBottom: 3,
   },
   winStats: {
-    marginVertical: spacing.lg,
+    marginVertical: spacing.md,
     flexDirection: 'row',
     gap: spacing.xs,
   },
   winStat: {
     flex: 1,
-    minHeight: 72,
+    minHeight: 64,
     borderRadius: radii.md,
     backgroundColor: colors.surfaceMuted,
     alignItems: 'center',

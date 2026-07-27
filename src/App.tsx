@@ -4,12 +4,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
-  Platform,
-  SafeAreaView,
-  StatusBar as NativeStatusBar,
   StyleSheet,
   Text,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandMark } from './components/art/ProductionArt';
 import { GameScreen } from './components/game/GameScreen';
@@ -165,7 +163,7 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar style="dark" backgroundColor={colors.canvasWarm} />
+      <StatusBar style="dark" />
       {screen === 'home' && (
         <ScreenEntrance
           key="home"
@@ -309,7 +307,7 @@ function LoadingScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, styles.loadingScreen]}>
-      <StatusBar style="dark" backgroundColor={colors.canvasWarm} />
+      <StatusBar style="dark" />
       <Animated.View
         style={[
           styles.loadingMark,
@@ -341,7 +339,6 @@ function LoadingScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    paddingTop: Platform.OS === 'android' ? NativeStatusBar.currentHeight ?? 0 : 0,
     backgroundColor: colors.canvasWarm,
   },
   loadingScreen: {

@@ -117,6 +117,8 @@ function AgentTokenComponent({
   const blockedAnimation = useRef<Animated.CompositeAnimation | null>(null);
   const hintAnimation = useRef<Animated.CompositeAnimation | null>(null);
   const pressAnimation = useRef<Animated.CompositeAnimation | null>(null);
+  const interactionLockedRef = useRef(disabled || Boolean(launch));
+  interactionLockedRef.current = disabled || Boolean(launch);
 
   useEffect(() => {
     if (blockedSequence === undefined) return;
@@ -363,7 +365,7 @@ function AgentTokenComponent({
   const direction = rotation?.fromDirection ?? person.direction;
 
   const handlePressIn = () => {
-    if (disabled || launch) return;
+    if (interactionLockedRef.current) return;
     pressAnimation.current?.stop();
     const animation = Animated.timing(scale, {
       toValue: 0.96,
@@ -376,7 +378,7 @@ function AgentTokenComponent({
   };
 
   const handlePressOut = () => {
-    if (launch) return;
+    if (interactionLockedRef.current) return;
     pressAnimation.current?.stop();
     const animation = Animated.spring(scale, {
       toValue: 1,

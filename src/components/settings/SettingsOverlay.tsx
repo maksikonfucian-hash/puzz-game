@@ -138,7 +138,7 @@ export function SettingsOverlay({
               ]}
             >
               <View style={styles.settingLabel}>
-                <ProductionIcon name="reset" size={22} color={colors.danger} />
+                <ProductionIcon name="reset" size={22} color={colors.inkMuted} />
                 <Text style={styles.resetText}>Reset progress</Text>
               </View>
             </Pressable>
@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
   },
   resetText: {
     ...typography.body,
-    color: colors.danger,
+    color: colors.inkMuted,
   },
   confirm: {
     marginTop: spacing.sm,

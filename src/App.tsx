@@ -9,7 +9,6 @@ import {
   StatusBar as NativeStatusBar,
   StyleSheet,
   Text,
-  View,
 } from 'react-native';
 
 import { BrandMark } from './components/art/ProductionArt';
@@ -29,8 +28,17 @@ import {
   playFeedback,
 } from './services/feedback';
 import {
+  completeProgressLevel,
+  EMPTY_PROGRESS,
+  markTutorialSeen,
+  parseProgress,
+  selectLevel,
+  serializeProgress,
+  type Progress,
+  type TutorialKind,
+} from './services/progress';
+import {
   colors,
-  radii,
   spacing,
   typography,
 } from './theme/gameTheme';
@@ -39,21 +47,7 @@ const STORAGE_KEY = 'ARROW_PUZZLE_PROGRESS_V1';
 const PREFERENCES_KEY = 'ARROW_PUZZLE_PREFERENCES_V1';
 const levels = parseLevels(levelsSource);
 
-type Progress = {
-  currentLevel: number;
-  highestUnlocked: number;
-  bestMoves: Record<string, number>;
-  tutorialSeen: Record<string, boolean>;
-};
-
 type Screen = 'home' | 'game';
-
-const EMPTY_PROGRESS: Progress = {
-  currentLevel: 1,
-  highestUnlocked: 1,
-  bestMoves: {},
-  tutorialSeen: {},
-};
 
 export default function App() {
   const [progress, setProgress] = useState<Progress>(EMPTY_PROGRESS);
@@ -79,19 +73,7 @@ export default function App() {
     ])
       .then(([storedProgress, storedPreferences]) => {
         if (!active) return;
-        if (storedProgress) {
-          try {
-            const parsed = JSON.parse(storedProgress) as Partial<Progress>;
-            setProgress({
-              currentLevel: positiveLevel(parsed.currentLevel),
-              highestUnlocked: positiveLevel(parsed.highestUnlocked),
-              bestMoves: parsed.bestMoves ?? {},
-              tutorialSeen: parsed.tutorialSeen ?? {},
-            });
-          } catch {
-            setProgress(EMPTY_PROGRESS);
-          }
-        }
+        setProgress(parseProgress(storedProgress));
         if (storedPreferences) {
           try {
             const parsed = JSON.parse(
@@ -136,7 +118,7 @@ export default function App() {
   function updateProgress(updater: (previous: Progress) => Progress) {
     setProgress((previous) => {
       const next = updater(previous);
-      void AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      void AsyncStorage.setItem(STORAGE_KEY, serializeProgress(next));
       return next;
     });
   }
@@ -152,43 +134,27 @@ export default function App() {
     setCurrentLevelNumber(level.level);
     setResetPrompt(false);
     setScreen('game');
-    updateProgress((previous) => ({
-      ...previous,
-      currentLevel: level.level,
-    }));
+    updateProgress((previous) => selectLevel(previous, level.level));
   }
 
   function completeLevel(levelNumber: number, committedMoveCount: number) {
-    updateProgress((previous) => {
-      const key = String(levelNumber);
-      const previousBest = previous.bestMoves[key];
-      const bestMoves =
-        previousBest === undefined || committedMoveCount < previousBest
-          ? { ...previous.bestMoves, [key]: committedMoveCount }
-          : previous.bestMoves;
-      const nextLevel = Math.min(levelNumber + 1, levels.length);
-      return {
-        ...previous,
-        currentLevel: nextLevel,
-        highestUnlocked: Math.max(previous.highestUnlocked, nextLevel),
-        bestMoves,
-      };
-    });
+    updateProgress((previous) =>
+      completeProgressLevel(
+        previous,
+        levelNumber,
+        committedMoveCount,
+        levels.length,
+      ),
+    );
   }
 
-  function markTutorialSeen(kind: 'tap' | 'blocked' | 'panic') {
-    updateProgress((previous) => {
-      if (previous.tutorialSeen[kind]) return previous;
-      return {
-        ...previous,
-        tutorialSeen: { ...previous.tutorialSeen, [kind]: true },
-      };
-    });
+  function rememberTutorial(kind: TutorialKind) {
+    updateProgress((previous) => markTutorialSeen(previous, kind));
   }
 
   function resetProgress() {
     setProgress(EMPTY_PROGRESS);
-    void AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(EMPTY_PROGRESS));
+    void AsyncStorage.setItem(STORAGE_KEY, serializeProgress(EMPTY_PROGRESS));
     setCurrentLevelNumber(1);
     setResetPrompt(false);
     setSettingsOpen(false);
@@ -248,7 +214,7 @@ export default function App() {
             level={currentLevel}
             savedBestMoves={progress.bestMoves[String(currentLevel.level)]}
             tutorialSeen={progress.tutorialSeen}
-            onTutorialSeen={markTutorialSeen}
+            onTutorialSeen={rememberTutorial}
             onLevelComplete={completeLevel}
             onHome={() => setScreen('home')}
             onNext={loadLevel}
@@ -370,11 +336,6 @@ function LoadingScreen() {
       <Text style={styles.loadingTitle}>Arrow Puzzle</Text>
     </SafeAreaView>
   );
-}
-
-function positiveLevel(value: unknown): number {
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
 }
 
 const styles = StyleSheet.create({

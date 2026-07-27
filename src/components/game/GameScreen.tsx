@@ -23,11 +23,16 @@ import {
 import {
   createGameState,
   tryMove,
-  type Direction,
   type GameState,
   type LevelData,
   type Person,
 } from '../../game/engine';
+import {
+  canBeginMove,
+  committedMovesAfterOutcome,
+  getHintCandidateIds,
+  isCurrentMoveCompletion,
+} from '../../game/session';
 import {
   playFeedback,
   stopFeedback,
@@ -150,9 +155,9 @@ export function GameScreen({
 
   const hintCandidates = useMemo(
     () =>
-      [...game.people]
-        .sort((left, right) => left.id.localeCompare(right.id))
-        .filter((person) => tryMove(game, person.id)?.kind === 'success'),
+      getHintCandidateIds(game)
+        .map((id) => game.people.find((person) => person.id === id))
+        .filter((person): person is Person => person !== undefined),
     [game],
   );
 
@@ -172,7 +177,14 @@ export function GameScreen({
 
   const handlePersonPress = useCallback(
     (person: Person) => {
-      if (activeMoveRef.current || winMoveCount !== null) return;
+      if (
+        !canBeginMove(
+          activeMoveRef.current !== null,
+          winMoveCount !== null,
+        )
+      ) {
+        return;
+      }
       const sessionId = gameSessionRef.current;
       playFeedback('token');
       const outcome = tryMove(game, person.id);
@@ -197,7 +209,7 @@ export function GameScreen({
       const pending: ActiveMove = {
         person,
         outcome,
-        committedMoveCount: moves + 1,
+        committedMoveCount: committedMovesAfterOutcome(moves, outcome),
         sessionId,
       };
       activeMoveRef.current = pending;
@@ -213,15 +225,17 @@ export function GameScreen({
     (personId: string, sessionId: number) => {
       const pending = activeMoveRef.current;
       if (
-        !pending ||
-        pending.person.id !== personId ||
-        pending.sessionId !== sessionId ||
-        gameSessionRef.current !== sessionId
+        !isCurrentMoveCompletion(
+          pending,
+          personId,
+          sessionId,
+          gameSessionRef.current,
+        )
       ) {
         return;
       }
 
-      const transitionEntries: Array<[string, RotationTransition]> = [];
+      const transitionEntries: [string, RotationTransition][] = [];
       pending.outcome.rotatedPersonIds.forEach((rotatedId, staggerIndex) => {
         const before = game.people.find((person) => person.id === rotatedId);
         const after = pending.outcome.state.people.find(

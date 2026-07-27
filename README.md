@@ -1,24 +1,25 @@
-# Arrow Puzzle
+# Arrow Puzzle — Arcade Vertical Slice
 
-A compact tactical puzzle for React Native and Expo. Tap an agent to launch it
-in its arrow direction. A clear path removes the agent; agents crossed by the
-path rotate 90 degrees clockwise. Blocked taps give feedback but do not count
-as moves.
+The default app is a separate playable vertical slice built around a new 7x9
+arcade loop. The previous pastel/glass Arrow Puzzle is retained in the
+repository as a technical prototype only; it is not the visual or mechanical
+foundation for this slice.
 
-## Production v3
+## Vertical slice
 
-- 20 unique, solver-validated levels with a measured progression from 3x3
-  onboarding boards to a dense 6x6 finale.
-- Panic Chain is introduced at Level 7 after the base launch/blocking rules.
-- Deterministic move accounting, stale-session guards, single-token launch,
-  safe Home/Restart interruption, and non-mutating Hint.
-- Persisted progress, unlocked level, tutorial state, and best move count.
-- Independent Sound, Haptics, and Reduced Motion settings.
-- Original Premium Soft Minimal vector system and eight original WAV cues.
-- Responsive Android presentation verified at 360x800 dp and about 412x915 dp.
+- Tap a colored arrow block to launch it when its path to the edge is clear.
+- Every successful launch removes one block and spends one move.
+- Remaining blocks collapse under gravity.
+- Orthogonally connected groups of 3+ matching colors clear automatically.
+- Consecutive clears increase the combo chain.
+- Ten handcrafted levels have explicit launch goals and move limits.
+- The default build opens directly into one gameplay screen with a minimal
+  goal/moves/pause HUD. There is no Home redesign, level map, monetization, or
+  production signing.
 
-The level wire format remains the JSON structure in `src/data/levels.json`.
-There is no Undo and no special exit-cell mechanic.
+The visual system uses saturated, beveled toy blocks on solid surfaces. The
+slice does not use blur, glassmorphism, pastel gradients, decorative cards, or
+pill-heavy UI.
 
 ## Run locally
 
@@ -35,6 +36,13 @@ For an Android device or emulator:
 npm run android
 ```
 
+Capture automation can start directly on one of the ten levels without adding
+debug navigation to the UI:
+
+```bash
+EXPO_PUBLIC_ARCADE_CAPTURE_LEVEL=10 npm start
+```
+
 ## Validate
 
 ```bash
@@ -45,15 +53,28 @@ npm run validate:levels
 npx expo export --platform android
 ```
 
-The level validator checks schema integrity, bounds, overlaps, duplicates,
-solvability, solver limits, exact `perfectMoves`, density, branching, visited
-states, and difficulty classification for all 20 levels. Jest covers the
-engine, solver, validator, session orchestration, and progress serialization.
+The arcade validator checks all ten 7x9 boards for bounds, overlaps, initial
+matches, uniqueness, solvability, exact solver minimum, visited states, and
+branching. Jest covers blocked and successful launches, move accounting,
+gravity, 3+ matching, cascades, combos, level structure, and solver playback.
+The legacy 20-level validator and tests remain in the same pipeline.
 
 GitHub Actions runs `npm ci`, typecheck, lint, tests, level validation, and an
 Android Expo export.
 
 ## Architecture
+
+- `src/arcade/engine.ts`: pure launch, gravity, match, combo, and move-limit
+  transitions.
+- `src/arcade/solver.ts`: deterministic minimum-move solver and traversal
+  metrics.
+- `src/arcade/levels.ts`: ten explicit handcrafted 7x9 boards.
+- `src/arcade/ArcadeBoard.tsx`: memoized board surface and block composition.
+- `src/arcade/ArcadeBlockSprite.tsx`: Reanimated launch, blocked-impact,
+  gravity, and match feedback.
+- `src/arcade/feedback.ts`: preloaded original sound cues and haptics.
+
+Legacy technical-prototype modules remain under the existing paths:
 
 - `src/game/engine.ts`: gameplay transitions and invariant enforcement.
 - `src/game/solver.ts`: deterministic breadth-first solver and traversal stats.
@@ -68,15 +89,16 @@ Android Expo export.
 
 ## Evidence and assets
 
-The current market gap analysis and release roadmap are in
-[`docs/MOBILE_MARKET_RELEASE_PLAN.md`](docs/MOBILE_MARKET_RELEASE_PLAN.md).
+The vertical-slice implementation report is in
+[`artifacts/arcade-vslice/vertical-slice-report.md`](artifacts/arcade-vslice/vertical-slice-report.md).
+The profiling evidence and limitations are in
+[`artifacts/arcade-vslice/performance-profiling-report.md`](artifacts/arcade-vslice/performance-profiling-report.md).
+Unedited Android videos for Levels 1, 5, and 10 are under
+[`artifacts/arcade-vslice/android`](artifacts/arcade-vslice/android).
 
-The production completion report is in
-[`artifacts/production-v3/production-completion-report.md`](artifacts/production-v3/production-completion-report.md).
-Unedited Android captures and accessibility hierarchies are under
-[`artifacts/production-v3/android`](artifacts/production-v3/android).
-
-Production artwork and sound are original to this repository. See
+Vertical-slice artwork is code-native and all sound cues are original to this
+repository. See
 [`THIRD_PARTY_ASSETS.md`](THIRD_PARTY_ASSETS.md) and the
-[`asset audit`](artifacts/production-v3/asset-audit.md). APKs, signing material,
-native build output, and temporary captures are excluded from commits.
+legacy [`asset audit`](artifacts/production-v3/asset-audit.md). APKs, signing
+material, native build output, and temporary captures are excluded from
+commits.

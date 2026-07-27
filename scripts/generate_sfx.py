@@ -10,6 +10,7 @@ from pathlib import Path
 
 SAMPLE_RATE = 22_050
 OUTPUT = Path(__file__).resolve().parents[1] / "src" / "assets" / "production" / "audio"
+ARCADE_OUTPUT = Path(__file__).resolve().parents[1] / "src" / "arcade" / "assets" / "audio"
 
 
 def envelope(index: int, count: int, attack: float = 0.04, release: float = 0.4) -> float:
@@ -66,9 +67,9 @@ def sequence(parts: list[list[float]]) -> list[float]:
     return output
 
 
-def write_wav(name: str, samples: list[float]) -> None:
-    OUTPUT.mkdir(parents=True, exist_ok=True)
-    with wave.open(str(OUTPUT / name), "wb") as output:
+def write_wav(name: str, samples: list[float], directory: Path = OUTPUT) -> None:
+    directory.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(directory / name), "wb") as output:
         output.setnchannels(1)
         output.setsampwidth(2)
         output.setframerate(SAMPLE_RATE)
@@ -119,6 +120,36 @@ def main() -> None:
     }
     for name, samples in cues.items():
         write_wav(name, samples)
+        print(f"{name}: {len(samples) / SAMPLE_RATE:.3f}s")
+
+    arcade_cues = {
+        "toy-launch.wav": mix(
+            [
+                (chirp(0.18, 125, 410, amplitude=0.5, noise=0.09, seed=31), 0.0),
+                (chirp(0.1, 230, 520, amplitude=0.24, overtone=0.14, seed=32), 0.06),
+            ]
+        ),
+        "toy-blocked.wav": mix(
+            [
+                (chirp(0.13, 115, 64, amplitude=0.58, noise=0.16, seed=33), 0.0),
+                (chirp(0.09, 82, 55, amplitude=0.32, noise=0.1, seed=34), 0.06),
+            ]
+        ),
+        "toy-match.wav": sequence(
+            [
+                chirp(0.07, 360, 470, amplitude=0.4, overtone=0.16, seed=35),
+                chirp(0.09, 510, 680, amplitude=0.44, overtone=0.12, seed=36),
+            ]
+        ),
+        "toy-combo.wav": mix(
+            [
+                (chirp(0.24, 410, 820, amplitude=0.45, overtone=0.18, seed=37), 0.0),
+                (chirp(0.18, 620, 980, amplitude=0.28, overtone=0.1, seed=38), 0.08),
+            ]
+        ),
+    }
+    for name, samples in arcade_cues.items():
+        write_wav(name, samples, ARCADE_OUTPUT)
         print(f"{name}: {len(samples) / SAMPLE_RATE:.3f}s")
 
 

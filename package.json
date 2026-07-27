@@ -11,7 +11,7 @@
     "lint": "eslint src scripts tests",
     "test": "jest --runInBand",
     "typecheck": "tsc --noEmit",
-    "validate:levels": "tsx scripts/validate-levels.ts"
+    "validate:levels": "tsx scripts/validate-levels.ts && tsx scripts/validate-arcade-levels.ts"
   },
   "dependencies": {
     "@expo/vector-icons": "^14.1.0",
@@ -25,8 +25,10 @@
     "expo-status-bar": "^3.0.0",
     "react": "19.1.0",
     "react-native": "0.81.4",
+    "react-native-reanimated": "~4.1.1",
     "react-native-safe-area-context": "~5.6.0",
-    "react-native-svg": "15.12.1"
+    "react-native-svg": "15.12.1",
+    "react-native-worklets": "0.5.1"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",

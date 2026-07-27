@@ -18,7 +18,7 @@ export type LevelData = {
   perfectMoves: number;
   width: number;
   height: number;
-  people: Array<{ x: number; y: number; direction: Direction }>;
+  people: { x: number; y: number; direction: Direction }[];
   walls: Cell[];
   hazards: Cell[];
 };

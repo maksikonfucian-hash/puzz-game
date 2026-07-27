@@ -1,59 +1,79 @@
-# Arrow Puzzle Game — React Native port
+# Arrow Puzzle
 
-React Native/Expo-перенос Unity-проекта `D:\unity\unity_games\puz\puz`.
+A compact tactical puzzle for React Native and Expo. Tap an agent to launch it
+in its arrow direction. A clear path removes the agent; agents crossed by the
+path rotate 90 degrees clockwise. Blocked taps give feedback but do not count
+as moves.
 
-## Запуск
+## Production v3
+
+- 20 unique, solver-validated levels with a measured progression from 3x3
+  onboarding boards to a dense 6x6 finale.
+- Panic Chain is introduced at Level 7 after the base launch/blocking rules.
+- Deterministic move accounting, stale-session guards, single-token launch,
+  safe Home/Restart interruption, and non-mutating Hint.
+- Persisted progress, unlocked level, tutorial state, and best move count.
+- Independent Sound, Haptics, and Reduced Motion settings.
+- Original Premium Soft Minimal vector system and eight original WAV cues.
+- Responsive Android presentation verified at 360x800 dp and about 412x915 dp.
+
+The level wire format remains the JSON structure in `src/data/levels.json`.
+There is no Undo and no special exit-cell mechanic.
+
+## Run locally
+
+Node.js 20 is used in CI.
 
 ```bash
 npm install
 npm start
 ```
 
-Для Android-устройства или эмулятора:
+For an Android device or emulator:
 
 ```bash
 npm run android
 ```
 
-## Проверка перед сборкой
+## Validate
 
 ```bash
 npm run typecheck
+npm run lint
+npm test
+npm run validate:levels
 npx expo export --platform android
 ```
 
-## Сборка APK
+The level validator checks schema integrity, bounds, overlaps, duplicates,
+solvability, solver limits, exact `perfectMoves`, density, branching, visited
+states, and difficulty classification for all 20 levels. Jest covers the
+engine, solver, validator, session orchestration, and progress serialization.
 
-Готовый APK находится в корне проекта:
+GitHub Actions runs `npm ci`, typecheck, lint, tests, level validation, and an
+Android Expo export.
 
-`ArrowPuzzleGame-release.apk`
+## Architecture
 
-В окружении с кириллическим путём проект собирается через временную ASCII-копию. Для локальной release-сборки используются Android Studio JBR, Android SDK и отдельный Gradle-кэш:
+- `src/game/engine.ts`: gameplay transitions and invariant enforcement.
+- `src/game/solver.ts`: deterministic breadth-first solver and traversal stats.
+- `src/game/levelAnalysis.ts`: density, branching, and difficulty metrics.
+- `src/game/levelValidation.ts`: pure structural and solver validation.
+- `src/game/session.ts`: pure session and committed-move helpers.
+- `src/services/progress.ts`: pure progress parsing/serialization plus storage
+  orchestration.
+- `src/components/game`: board, token animation, feedback, tutorials, and Win.
+- `src/components/home`: Home and level selection.
+- `src/components/settings`: accessible settings and protected reset.
 
-```powershell
-$env:JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'
-$env:ANDROID_HOME='C:\AndroidUser'
-$env:ANDROID_SDK_ROOT='C:\AndroidUser'
-$env:GRADLE_USER_HOME='C:\gradle-home'
-$env:NODE_ENV='production'
-cd C:\arrow-puzzle-build\android
-.\gradlew.bat assembleRelease --no-daemon
-```
+## Evidence and assets
 
-Для публикации в Google Play нужно заменить debug signing на production keystore и подготовить store listing, privacy policy и скриншоты.
+The production completion report is in
+[`artifacts/production-v3/production-completion-report.md`](artifacts/production-v3/production-completion-report.md).
+Unedited Android captures and accessibility hierarchies are under
+[`artifacts/production-v3/android`](artifacts/production-v3/android).
 
-## Что перенесено и улучшено
-
-- 10 уровней из `Assets/Resources/Levels/levels.json`;
-- игровая сетка с людьми, стенами, опасностями и выходами;
-- тап по человеку и движение по направлению стрелки;
-- блокировка маршрута человеком, стеной или hazard;
-- Panic Chain: соседние люди на пути поворачиваются по часовой стрелке;
-- счётчик ходов, perfect moves и best moves;
-- новый control-room интерфейс с hero map, mission brief и level rail;
-- ассеты из Unity и новые bitmap-ассеты интерфейса;
-- анимации появления поля, движения, blocked/shake, подсветки маршрута и победы;
-- стартовый экран, продолжение, restart, home и win popup;
-- сохранение прогресса и tutorial-флага через AsyncStorage.
-
-Игровая логика находится в `src/game/engine.ts`, экран и UI — в `src/App.tsx`, уровни — в `src/data/levels.json`, ассеты — в `src/assets/`.
+Production artwork and sound are original to this repository. See
+[`THIRD_PARTY_ASSETS.md`](THIRD_PARTY_ASSETS.md) and the
+[`asset audit`](artifacts/production-v3/asset-audit.md). APKs, signing material,
+native build output, and temporary captures are excluded from commits.

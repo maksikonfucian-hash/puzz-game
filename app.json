@@ -17,6 +17,16 @@
     },
     "ios": {
       "bundleIdentifier": "com.arrowpuzzlegame.app"
-    }
+    },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "recordAudioAndroid": false,
+          "microphonePermission": false
+        }
+      ],
+      "expo-asset"
+    ]
   }
 }

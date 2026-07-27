@@ -5,7 +5,6 @@ import {
   Animated,
   Easing,
   Platform,
-  SafeAreaView,
   StatusBar as NativeStatusBar,
   StyleSheet,
   Text,
@@ -141,7 +140,7 @@ export default function App() {
   if (!hydrated) return <LoadingScreen />;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={styles.safeArea}>
       <StatusBar style="dark" backgroundColor={colors.background} />
       {screen === 'home' && (
         <HomeScreen
@@ -170,7 +169,7 @@ export default function App() {
           onNext={loadLevel}
         />
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -201,7 +200,7 @@ function LoadingScreen() {
   }, [progress]);
 
   return (
-    <SafeAreaView style={[styles.safeArea, styles.loadingScreen]}>
+    <View style={[styles.safeArea, styles.loadingScreen]}>
       <ToyBackground />
       <StatusBar style="dark" backgroundColor={colors.background} />
       <Animated.View
@@ -228,7 +227,7 @@ function LoadingScreen() {
         <LogoArtwork width={188} />
       </Animated.View>
       <Text style={styles.loadingTitle}>Polishing the toy box…</Text>
-    </SafeAreaView>
+    </View>
   );
 }
 

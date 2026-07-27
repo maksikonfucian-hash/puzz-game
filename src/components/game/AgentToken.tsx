@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import React, { memo, useEffect, useMemo, useRef } from 'react';
 import {
   Animated,
@@ -10,8 +9,13 @@ import {
 
 import type { Direction, Person } from '../../game/engine';
 import {
+  AgentBody,
+  DirectionArrow,
+} from '../art/ProductionArt';
+import {
   colors,
   durations,
+  layout,
   opacity,
   shadows,
   springs,
@@ -46,16 +50,9 @@ type AgentTokenProps = {
   onRotationComplete: (personId: string, sessionId: number) => void;
 };
 
-const variants = [
-  { border: colors.primary, soft: colors.primarySoft, detail: colors.primary },
-  { border: colors.accent, soft: colors.accentSoft, detail: colors.accent },
-  { border: colors.success, soft: colors.successSoft, detail: colors.success },
-  { border: colors.warning, soft: colors.warningSoft, detail: colors.warning },
-] as const;
-
 export function cosmeticVariantForId(personId: string): number {
   const match = personId.match(/(\d+)$/);
-  return Number(match?.[1] ?? 0) % variants.length;
+  return Number(match?.[1] ?? 0) % 4;
 }
 
 export function AgentTokenFace({
@@ -69,7 +66,6 @@ export function AgentTokenFace({
   variant: number;
   arrowRotation?: Animated.AnimatedInterpolation<string>;
 }) {
-  const palette = variants[variant % variants.length];
   const rotation = arrowRotation ?? `${direction * 90}deg`;
   return (
     <View
@@ -78,43 +74,13 @@ export function AgentTokenFace({
         {
           width: size,
           height: size,
-          borderRadius: size * 0.32,
-          borderColor: palette.border,
-          backgroundColor: colors.surfaceRaised,
         },
       ]}
     >
-      <View
-        style={[
-          styles.highlight,
-          {
-            width: size * 0.66,
-            height: size * 0.24,
-            borderRadius: size,
-            backgroundColor: palette.soft,
-          },
-        ]}
-      />
+      <AgentBody size={size} variant={variant % 4} />
       <Animated.View style={[styles.arrow, { transform: [{ rotate: rotation }] }]}>
-        <Ionicons
-          name="arrow-up"
-          size={size * 0.48}
-          color={palette.border}
-        />
+        <DirectionArrow size={size * 0.56} />
       </Animated.View>
-      <View
-        style={[
-          styles.personMark,
-          {
-            width: size * 0.27,
-            height: size * 0.27,
-            borderRadius: size,
-            backgroundColor: palette.soft,
-          },
-        ]}
-      >
-        <Ionicons name="person" size={size * 0.16} color={palette.detail} />
-      </View>
     </View>
   );
 }
@@ -134,7 +100,7 @@ function AgentTokenComponent({
   onLaunchComplete,
   onRotationComplete,
 }: AgentTokenProps) {
-  const tokenSize = cellSize * 0.74;
+  const tokenSize = cellSize * layout.agentCellRatio;
   const variant = useMemo(() => cosmeticVariantForId(person.id), [person.id]);
   const translateX = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(0)).current;
@@ -391,32 +357,19 @@ const styles = StyleSheet.create({
   face: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 3,
-    overflow: 'hidden',
-  },
-  highlight: {
-    position: 'absolute',
-    top: '7%',
-    opacity: 0.76,
+    overflow: 'visible',
   },
   arrow: {
+    position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 2,
   },
-  personMark: {
-    position: 'absolute',
-    right: '7%',
-    bottom: '7%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 3,
-  },
   halo: {
     position: 'absolute',
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.accentSoft,
     borderWidth: 2,
-    borderColor: colors.primary,
+    borderColor: colors.accent,
   },
   blockerHalo: {
     backgroundColor: colors.dangerSoft,
@@ -424,7 +377,7 @@ const styles = StyleSheet.create({
     opacity: 0.95,
   },
   blocked: {
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 2,
     borderColor: colors.danger,
   },

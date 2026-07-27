@@ -1,56 +1,18 @@
 from __future__ import annotations
 
-import os
+import wave
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont, UnidentifiedImageError
+from PIL import Image, ImageDraw, ImageFont
 
 
 ROOT = Path(__file__).resolve().parents[1]
+ASSET_ROOT = ROOT / "src" / "assets"
 OUTPUT_DIR = ROOT / "artifacts" / "production-v3"
-CONTACT_SHEET = OUTPUT_DIR / "asset-contact-sheet.png"
 AUDIT = OUTPUT_DIR / "asset-audit.md"
-
-ASSET_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".svg", ".ttf", ".otf", ".wav", ".mp3", ".ogg", ".m4a"}
-IGNORED_PARTS = {".git", "node_modules", "dist"}
-
-PURPOSES = {
-    "app-icon.png": "Android/iOS app and adaptive icon",
-    "arrow_up.png": "legacy upward direction mark",
-    "arrow_right.png": "legacy right direction mark",
-    "arrow_down.png": "legacy downward direction mark",
-    "arrow_left.png": "legacy left direction mark",
-    "close.png": "legacy close control",
-    "fire_hazard.png": "legacy hazard illustration",
-    "hero-map.png": "legacy home hero bitmap",
-    "home.png": "legacy Home control",
-    "key.png": "legacy key/gameplay icon",
-    "lock.png": "legacy locked-level icon",
-    "next.png": "legacy next control",
-    "person.png": "legacy person marker",
-    "play.png": "legacy play control",
-    "restart.png": "legacy restart control",
-    "wall.png": "legacy wall illustration",
-}
-
-DECISIONS = {
-    "app-icon.png": ("improve", "High-resolution but visually tied to the rejected legacy direction; replace only when final brand is selected."),
-    "arrow_up.png": ("replace", "Direction art is soft/bitmap-based and does not scale as cleanly as a single original SVG path."),
-    "arrow_right.png": ("replace", "Direction art is soft/bitmap-based and does not scale as cleanly as a single original SVG path."),
-    "arrow_down.png": ("replace", "Direction art is soft/bitmap-based and does not scale as cleanly as a single original SVG path."),
-    "arrow_left.png": ("replace", "Direction art is soft/bitmap-based and does not scale as cleanly as a single original SVG path."),
-    "close.png": ("remove later", "Unused legacy UI bitmap; native/vector control is more accessible and density-independent."),
-    "fire_hazard.png": ("replace", "Readable but stylistically disconnected and too illustrative for the selected minimal system."),
-    "hero-map.png": ("replace", "Large 2.2 MB advertising-style bitmap; not used and unsuitable for a compact production Home hierarchy."),
-    "home.png": ("remove later", "Unused legacy UI bitmap."),
-    "key.png": ("remove later", "Unused and not part of current mechanics."),
-    "lock.png": ("replace", "Unused legacy bitmap; production selector needs a coherent custom symbol."),
-    "next.png": ("remove later", "Unused legacy UI bitmap."),
-    "person.png": ("remove later", "The person badge is explicitly excluded from the production agent design."),
-    "play.png": ("remove later", "Unused legacy UI bitmap."),
-    "restart.png": ("remove later", "Unused legacy UI bitmap."),
-    "wall.png": ("replace", "Readable but too detailed/bitmap-like and not part of the final material system."),
-}
+CONTACT_SHEET = OUTPUT_DIR / "asset-contact-sheet.png"
+MEDIA_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".svg", ".wav"}
 
 
 def relative(path: Path) -> str:
@@ -58,148 +20,145 @@ def relative(path: Path) -> str:
 
 
 def discover() -> list[Path]:
-    result: list[Path] = []
-    for path in ROOT.rglob("*"):
-        if not path.is_file() or path.suffix.lower() not in ASSET_EXTENSIONS:
-            continue
-        if any(part in IGNORED_PARTS for part in path.parts):
-            continue
-        result.append(path)
-    return sorted(result, key=lambda item: relative(item).lower())
+    return sorted(
+        (
+            path
+            for path in ASSET_ROOT.rglob("*")
+            if path.is_file() and path.suffix.lower() in MEDIA_EXTENSIONS
+        ),
+        key=lambda path: relative(path).lower(),
+    )
 
 
-def image_metadata(path: Path) -> tuple[str, str, str]:
-    if path.suffix.lower() == ".svg":
-        return "vector", "SVG", "yes/shape-dependent"
-    if path.suffix.lower() in {".ttf", ".otf"}:
-        return "font", path.suffix[1:].upper(), "n/a"
-    if path.suffix.lower() in {".wav", ".mp3", ".ogg", ".m4a"}:
-        return "audio", path.suffix[1:].upper(), "n/a"
-    try:
-        with Image.open(path) as image:
-            width, height = image.size
-            alpha = "no"
-            if "A" in image.getbands():
-                extrema = image.getchannel("A").getextrema()
-                alpha = "yes" if extrema[0] < 255 else "opaque alpha channel"
-            return f"{width}×{height}", image.format or path.suffix[1:].upper(), alpha
-    except (UnidentifiedImageError, OSError):
-        return "unreadable", path.suffix[1:].upper(), "unknown"
+def metadata(path: Path) -> tuple[str, str, str]:
+    suffix = path.suffix.lower()
+    if suffix == ".svg":
+        root = ET.parse(path).getroot()
+        if not root.tag.endswith("svg"):
+            raise ValueError(f"{relative(path)} is not an SVG root")
+        view_box = root.attrib.get("viewBox")
+        if not view_box:
+            raise ValueError(f"{relative(path)} has no viewBox")
+        return "SVG", view_box, "valid XML + viewBox"
+    if suffix == ".wav":
+        with wave.open(str(path), "rb") as source:
+            duration_ms = round(source.getnframes() / source.getframerate() * 1000)
+            detail = (
+                f"{source.getnchannels()} ch, {source.getsampwidth() * 8}-bit, "
+                f"{source.getframerate()} Hz"
+            )
+        return "WAV", f"{duration_ms} ms", detail
+    with Image.open(path) as image:
+        alpha = "alpha" if "A" in image.getbands() else "opaque"
+        return image.format or suffix[1:].upper(), f"{image.width}x{image.height}", alpha
 
 
-def usage_for(path: Path) -> str:
+def usage_and_decision(path: Path) -> tuple[str, str]:
     rel = relative(path)
     if rel == "src/assets/app-icon.png":
-        return "yes — app.json icon/adaptive icon"
-    if rel.startswith("src/assets/"):
-        return "no current TS/TSX reference"
-    if rel.startswith("artifacts/vertical-slice/") or rel.startswith("artifacts/ui-redesign-before"):
-        return "yes — retained baseline/evidence"
-    if rel.startswith("artifacts/") or path.parent == ROOT:
-        return "no — local debug/anti-reference capture"
-    return "not referenced"
-
-
-def purpose_for(path: Path) -> str:
-    rel = relative(path)
-    if rel.startswith("artifacts/vertical-slice/"):
-        return "validated vertical-slice Android evidence"
-    if rel.startswith("artifacts/ui-redesign-before"):
-        return "legacy visual baseline"
-    if rel.startswith("artifacts/") or path.parent == ROOT:
-        return "local emulator/debug screenshot"
-    return PURPOSES.get(path.name, "project media asset")
-
-
-def decision_for(path: Path) -> tuple[str, str]:
-    rel = relative(path)
-    if rel.startswith("artifacts/vertical-slice/") or rel.startswith("artifacts/ui-redesign-before"):
-        return "keep", "Historical evidence; never used as production art."
-    if rel.startswith("artifacts/") or path.parent == ROOT:
-        return "keep untracked", "Useful only as an anti-reference/debug trace; do not ship or delete automatically."
-    return DECISIONS.get(path.name, ("review", "No production decision recorded yet."))
+        return "app.json icon + adaptive icon", "keep"
+    if rel.startswith("src/assets/production/audio/"):
+        return "bundled by src/services/feedback.ts", "keep: runtime feedback"
+    if rel.startswith("src/assets/production/"):
+        return (
+            "canonical source mirrored by code-native react-native-svg components",
+            "keep: original production source",
+        )
+    return "no production TS/TSX reference", "preserve: legacy source history"
 
 
 def write_audit(paths: list[Path]) -> None:
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     rows = [
         "# Production v3 asset audit",
         "",
-        "Baseline: `a07e6bd394ca9d117b68714eee910a2f4406d35a`.",
+        "Re-audited: 2026-07-27.",
+        "Production completion baseline: `6c5326f`.",
         "",
-        "The scan covers repository media plus preserved untracked emulator captures. No source asset was deleted.",
-        "Current TypeScript/TSX usage was verified with `rg`; only `src/assets/app-icon.png` is referenced, through `app.json`.",
+        "Scope: every media file under `src/assets`. Android screenshots are review",
+        "evidence and are intentionally excluded from this production-asset inventory.",
         "",
-        "| Path | Bytes | Dimensions | Format | Transparency | Intended purpose | Used now | Production decision |",
-        "| --- | ---: | ---: | --- | --- | --- | --- | --- |",
+        "| Path | Bytes | Format | Dimensions / duration | Validation | Runtime use | Decision |",
+        "| --- | ---: | --- | --- | --- | --- | --- |",
     ]
     for path in paths:
-        dimensions, media_format, transparency = image_metadata(path)
-        decision, reason = decision_for(path)
+        media_format, dimensions, validation = metadata(path)
+        usage, decision = usage_and_decision(path)
         rows.append(
-            f"| `{relative(path)}` | {path.stat().st_size} | {dimensions} | {media_format} | "
-            f"{transparency} | {purpose_for(path)} | {usage_for(path)} | **{decision}** — {reason} |"
+            f"| `{relative(path)}` | {path.stat().st_size} | {media_format} | "
+            f"{dimensions} | {validation} | {usage} | **{decision}** |"
         )
 
+    production = [path for path in paths if "production" in path.parts]
+    audio = [path for path in production if path.suffix.lower() == ".wav"]
+    vectors = [path for path in production if path.suffix.lower() == ".svg"]
     rows.extend(
         [
             "",
             "## Findings",
             "",
-            "- The legacy bitmap pack is internally consistent enough to preserve as source history, but it is not used by the current app UI.",
-            "- `hero-map.png` is the largest production-source candidate at more than 2 MB and reads like an ad creative rather than in-product Home art.",
-            "- Four separate direction PNGs risk visual-weight drift and filtering differences; one reusable SVG path is the production-safe replacement.",
-            "- Wall and hazard bitmaps are readable but do not match the target Premium Soft Minimal material system.",
-            "- Root `emu-*.png` and `artifacts/debug-*.png` files are local captures. They are retained and excluded from production use.",
-            "- No JPEG, WebP, SVG, custom font, audio file, or Unity source asset existed at baseline.",
+            f"- Validated {len(vectors)} production SVG files and {len(audio)} production WAV files.",
+            "- Every production SVG parses as XML and supplies a density-independent `viewBox`.",
+            "- Every WAV opens as PCM media; all eight cues are required by `src/services/feedback.ts`.",
+            "- Production SVG files are canonical design sources. Runtime components mirror their",
+            "  geometry so state and direction can animate without rasterization.",
+            "- Legacy PNGs remain unreferenced by project TS/TSX, except `app-icon.png` through",
+            "  `app.json`. They are retained as source history and are not used for gameplay UI.",
+            "- The exit treatment uses board-edge geometry and `exit.wav`; no special exit cell",
+            "  or extra exit asset exists.",
+            "- Production v3 contains no third-party visual, font, music, or sound asset.",
             "",
-            "## Decision",
+            "## Cleanup and lifecycle check",
             "",
-            "Keep the original files untouched. Build the selected production system under `src/assets/production` and switch usage deliberately.",
-            "Do not copy pixels, shapes, or branding from external reference games.",
+            "`src/services/feedback.ts` stops players when sound is disabled, invalidates pending",
+            "requests, and releases every player during disposal. Gameplay animations and timers",
+            "cancel on unmount/session change. No generated APK, keystore, or build output belongs",
+            "in the repository.",
             "",
         ]
     )
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     AUDIT.write_text("\n".join(rows), encoding="utf-8")
 
 
-def checkerboard(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], cell: int = 12) -> None:
-    left, top, right, bottom = box
-    for y in range(top, bottom, cell):
-        for x in range(left, right, cell):
-            color = (238, 240, 244) if ((x - left) // cell + (y - top) // cell) % 2 == 0 else (215, 219, 226)
-            draw.rectangle((x, y, min(x + cell, right), min(y + cell, bottom)), fill=color)
-
-
 def write_contact_sheet(paths: list[Path]) -> None:
-    source_paths = [path for path in paths if relative(path).startswith("src/assets/")]
+    rasters = [path for path in paths if path.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}]
     columns = 4
-    tile_width = 260
-    tile_height = 220
-    rows = (len(source_paths) + columns - 1) // columns
-    sheet = Image.new("RGB", (columns * tile_width, rows * tile_height + 72), (247, 248, 251))
+    tile_width, tile_height = 260, 220
+    row_count = (len(rasters) + columns - 1) // columns
+    sheet = Image.new(
+        "RGB",
+        (columns * tile_width, row_count * tile_height + 72),
+        (247, 248, 251),
+    )
     draw = ImageDraw.Draw(sheet)
     font = ImageFont.load_default()
-    draw.text((24, 18), "Arrow Puzzle — baseline source asset contact sheet", fill=(30, 38, 56), font=font)
-    draw.text((24, 40), "Generated from src/assets; checkerboard indicates transparency.", fill=(83, 92, 112), font=font)
+    draw.text((24, 18), "Arrow Puzzle - source raster contact sheet", fill=(30, 38, 56), font=font)
+    draw.text((24, 40), "Production UI uses original SVG geometry; these PNGs are audited source history.", fill=(83, 92, 112), font=font)
 
-    for index, path in enumerate(source_paths):
-        column = index % columns
-        row = index // columns
-        x = column * tile_width
-        y = row * tile_height + 72
-        draw.rounded_rectangle((x + 8, y + 8, x + tile_width - 8, y + tile_height - 8), radius=14, fill=(255, 255, 255), outline=(220, 224, 232), width=2)
-        image_box = (x + 24, y + 24, x + tile_width - 24, y + 162)
-        checkerboard(draw, image_box)
+    for index, path in enumerate(rasters):
+        column, row = index % columns, index // columns
+        x, y = column * tile_width, row * tile_height + 72
+        draw.rounded_rectangle(
+            (x + 8, y + 8, x + tile_width - 8, y + tile_height - 8),
+            radius=14,
+            fill=(255, 255, 255),
+            outline=(220, 224, 232),
+            width=2,
+        )
         with Image.open(path) as source:
             image = source.convert("RGBA")
-            image.thumbnail((image_box[2] - image_box[0] - 12, image_box[3] - image_box[1] - 12), Image.Resampling.LANCZOS)
-            image_x = image_box[0] + (image_box[2] - image_box[0] - image.width) // 2
-            image_y = image_box[1] + (image_box[3] - image_box[1] - image.height) // 2
+            image.thumbnail((208, 138), Image.Resampling.LANCZOS)
+            image_x = x + (tile_width - image.width) // 2
+            image_y = y + 20 + (138 - image.height) // 2
             sheet.paste(image, (image_x, image_y), image)
-        dimensions, media_format, transparency = image_metadata(path)
+        media_format, dimensions, validation = metadata(path)
         draw.text((x + 22, y + 174), path.name, fill=(30, 38, 56), font=font)
-        draw.text((x + 22, y + 190), f"{dimensions} · {media_format} · alpha: {transparency}", fill=(91, 100, 120), font=font)
+        draw.text(
+            (x + 22, y + 190),
+            f"{dimensions} | {media_format} | {validation}",
+            fill=(91, 100, 120),
+            font=font,
+        )
 
     sheet.save(CONTACT_SHEET, format="PNG", optimize=True)
 

@@ -1,72 +1,72 @@
 # Production v3 asset audit
 
-Baseline: `a07e6bd394ca9d117b68714eee910a2f4406d35a`.
+Re-audited: 2026-07-27.
+Production completion baseline: `6c5326f`.
 
-The scan covers repository media plus preserved untracked emulator captures. No source asset was deleted.
-Current TypeScript/TSX usage was verified with `rg`; only `src/assets/app-icon.png` is referenced, through `app.json`.
+Scope: every media file under `src/assets`. Android screenshots are review
+evidence and are intentionally excluded from this production-asset inventory.
 
-| Path | Bytes | Dimensions | Format | Transparency | Intended purpose | Used now | Production decision |
-| --- | ---: | ---: | --- | --- | --- | --- | --- |
-| `artifacts/debug-current.png` | 149920 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `artifacts/debug-game.png` | 103326 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `artifacts/debug-moving.png` | 66678 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `artifacts/debug-v2-final-home.png` | 654315 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `artifacts/debug-v2-game.png` | 504149 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `artifacts/debug-v2-game2.png` | 495210 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `artifacts/debug-v2-game3.png` | 501797 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `artifacts/debug-v2-hint.png` | 509040 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `artifacts/debug-v2-home.png` | 647200 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `artifacts/debug-win.png` | 61336 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `artifacts/debug-win2.png` | 61365 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `artifacts/debug-win3.png` | 103327 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `artifacts/debug-win4.png` | 60423 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `artifacts/debug-win5.png` | 100384 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `artifacts/ui-redesign-before-game.png` | 165276 | 1080×2400 | PNG | opaque alpha channel | legacy visual baseline | yes — retained baseline/evidence | **keep** — Historical evidence; never used as production art. |
-| `artifacts/ui-redesign-before.png` | 1528540 | 1080×2400 | PNG | opaque alpha channel | legacy visual baseline | yes — retained baseline/evidence | **keep** — Historical evidence; never used as production art. |
-| `artifacts/vertical-slice/blocked-feedback.png` | 103327 | 1080×2400 | PNG | opaque alpha channel | validated vertical-slice Android evidence | yes — retained baseline/evidence | **keep** — Historical evidence; never used as production art. |
-| `artifacts/vertical-slice/current-emulator.png` | 90507 | 1080×2400 | PNG | opaque alpha channel | validated vertical-slice Android evidence | yes — retained baseline/evidence | **keep** — Historical evidence; never used as production art. |
-| `artifacts/vertical-slice/game-360x800.png` | 90107 | 1080×2400 | PNG | opaque alpha channel | validated vertical-slice Android evidence | yes — retained baseline/evidence | **keep** — Historical evidence; never used as production art. |
-| `artifacts/vertical-slice/game-412x915.png` | 90507 | 1080×2400 | PNG | opaque alpha channel | validated vertical-slice Android evidence | yes — retained baseline/evidence | **keep** — Historical evidence; never used as production art. |
-| `artifacts/vertical-slice/home-360x800.png` | 156675 | 1080×2400 | PNG | opaque alpha channel | validated vertical-slice Android evidence | yes — retained baseline/evidence | **keep** — Historical evidence; never used as production art. |
-| `artifacts/vertical-slice/tutorial-level-4.png` | 107617 | 1080×2400 | PNG | opaque alpha channel | validated vertical-slice Android evidence | yes — retained baseline/evidence | **keep** — Historical evidence; never used as production art. |
-| `artifacts/vertical-slice/win-overlay.png` | 100384 | 1080×2400 | PNG | opaque alpha channel | validated vertical-slice Android evidence | yes — retained baseline/evidence | **keep** — Historical evidence; never used as production art. |
-| `emu-final-game.png` | 133887 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `emu-final-start-late.png` | 1529567 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `emu-final-start.png` | 147230 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `emu-game.png` | 1528173 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `emu-game2.png` | 1528173 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `emu-game3.png` | 132878 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `emu-move.png` | 133887 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `emu-move2.png` | 132165 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `emu-visual-2.png` | 1528173 | 1080×2400 | PNG | opaque alpha channel | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `emu-visual.png` | 2917866 | unreadable | PNG | unknown | local emulator/debug screenshot | no — local debug/anti-reference capture | **keep untracked** — Useful only as an anti-reference/debug trace; do not ship or delete automatically. |
-| `src/assets/app-icon.png` | 1133152 | 1254×1254 | PNG | no | Android/iOS app and adaptive icon | yes — app.json icon/adaptive icon | **improve** — High-resolution but visually tied to the rejected legacy direction; replace only when final brand is selected. |
-| `src/assets/arrow_down.png` | 9303 | 1024×1024 | PNG | yes | legacy downward direction mark | no current TS/TSX reference | **replace** — Direction art is soft/bitmap-based and does not scale as cleanly as a single original SVG path. |
-| `src/assets/arrow_left.png` | 8634 | 1024×1024 | PNG | yes | legacy left direction mark | no current TS/TSX reference | **replace** — Direction art is soft/bitmap-based and does not scale as cleanly as a single original SVG path. |
-| `src/assets/arrow_right.png` | 8395 | 1024×1024 | PNG | yes | legacy right direction mark | no current TS/TSX reference | **replace** — Direction art is soft/bitmap-based and does not scale as cleanly as a single original SVG path. |
-| `src/assets/arrow_up.png` | 9373 | 1024×1024 | PNG | yes | legacy upward direction mark | no current TS/TSX reference | **replace** — Direction art is soft/bitmap-based and does not scale as cleanly as a single original SVG path. |
-| `src/assets/close.png` | 11207 | 1024×1024 | PNG | yes | legacy close control | no current TS/TSX reference | **remove later** — Unused legacy UI bitmap; native/vector control is more accessible and density-independent. |
-| `src/assets/fire_hazard.png` | 20721 | 1024×1024 | PNG | yes | legacy hazard illustration | no current TS/TSX reference | **replace** — Readable but stylistically disconnected and too illustrative for the selected minimal system. |
-| `src/assets/hero-map.png` | 2265850 | 941×1672 | PNG | no | legacy home hero bitmap | no current TS/TSX reference | **replace** — Large 2.2 MB advertising-style bitmap; not used and unsuitable for a compact production Home hierarchy. |
-| `src/assets/home.png` | 13086 | 1024×1024 | PNG | yes | legacy Home control | no current TS/TSX reference | **remove later** — Unused legacy UI bitmap. |
-| `src/assets/key.png` | 13519 | 1024×1024 | PNG | yes | legacy key/gameplay icon | no current TS/TSX reference | **remove later** — Unused and not part of current mechanics. |
-| `src/assets/lock.png` | 12150 | 1024×1024 | PNG | yes | legacy locked-level icon | no current TS/TSX reference | **replace** — Unused legacy bitmap; production selector needs a coherent custom symbol. |
-| `src/assets/next.png` | 14135 | 1024×1024 | PNG | yes | legacy next control | no current TS/TSX reference | **remove later** — Unused legacy UI bitmap. |
-| `src/assets/person.png` | 16275 | 1024×1024 | PNG | yes | legacy person marker | no current TS/TSX reference | **remove later** — The person badge is explicitly excluded from the production agent design. |
-| `src/assets/play.png` | 11017 | 1024×1024 | PNG | yes | legacy play control | no current TS/TSX reference | **remove later** — Unused legacy UI bitmap. |
-| `src/assets/restart.png` | 17002 | 1024×1024 | PNG | yes | legacy restart control | no current TS/TSX reference | **remove later** — Unused legacy UI bitmap. |
-| `src/assets/wall.png` | 38063 | 1024×1024 | PNG | yes | legacy wall illustration | no current TS/TSX reference | **replace** — Readable but too detailed/bitmap-like and not part of the final material system. |
+| Path | Bytes | Format | Dimensions / duration | Validation | Runtime use | Decision |
+| --- | ---: | --- | --- | --- | --- | --- |
+| `src/assets/app-icon.png` | 1133152 | PNG | 1254x1254 | opaque | app.json icon + adaptive icon | **keep** |
+| `src/assets/arrow_down.png` | 9303 | PNG | 1024x1024 | alpha | no production TS/TSX reference | **preserve: legacy source history** |
+| `src/assets/arrow_left.png` | 8634 | PNG | 1024x1024 | alpha | no production TS/TSX reference | **preserve: legacy source history** |
+| `src/assets/arrow_right.png` | 8395 | PNG | 1024x1024 | alpha | no production TS/TSX reference | **preserve: legacy source history** |
+| `src/assets/arrow_up.png` | 9373 | PNG | 1024x1024 | alpha | no production TS/TSX reference | **preserve: legacy source history** |
+| `src/assets/close.png` | 11207 | PNG | 1024x1024 | alpha | no production TS/TSX reference | **preserve: legacy source history** |
+| `src/assets/fire_hazard.png` | 20721 | PNG | 1024x1024 | alpha | no production TS/TSX reference | **preserve: legacy source history** |
+| `src/assets/hero-map.png` | 2265850 | PNG | 941x1672 | opaque | no production TS/TSX reference | **preserve: legacy source history** |
+| `src/assets/home.png` | 13086 | PNG | 1024x1024 | alpha | no production TS/TSX reference | **preserve: legacy source history** |
+| `src/assets/key.png` | 13519 | PNG | 1024x1024 | alpha | no production TS/TSX reference | **preserve: legacy source history** |
+| `src/assets/lock.png` | 12150 | PNG | 1024x1024 | alpha | no production TS/TSX reference | **preserve: legacy source history** |
+| `src/assets/next.png` | 14135 | PNG | 1024x1024 | alpha | no production TS/TSX reference | **preserve: legacy source history** |
+| `src/assets/person.png` | 16275 | PNG | 1024x1024 | alpha | no production TS/TSX reference | **preserve: legacy source history** |
+| `src/assets/play.png` | 11017 | PNG | 1024x1024 | alpha | no production TS/TSX reference | **preserve: legacy source history** |
+| `src/assets/production/agents/agent-token.svg` | 475 | SVG | 0 0 64 64 | valid XML + viewBox | canonical source mirrored by code-native react-native-svg components | **keep: original production source** |
+| `src/assets/production/arrows/direction-arrow.svg` | 242 | SVG | 0 0 64 64 | valid XML + viewBox | canonical source mirrored by code-native react-native-svg components | **keep: original production source** |
+| `src/assets/production/audio/blocked.wav` | 7540 | WAV | 170 ms | 1 ch, 16-bit, 22050 Hz | bundled by src/services/feedback.ts | **keep: runtime feedback** |
+| `src/assets/production/audio/button-tap.wav` | 2910 | WAV | 65 ms | 1 ch, 16-bit, 22050 Hz | bundled by src/services/feedback.ts | **keep: runtime feedback** |
+| `src/assets/production/audio/exit.wav` | 5336 | WAV | 120 ms | 1 ch, 16-bit, 22050 Hz | bundled by src/services/feedback.ts | **keep: runtime feedback** |
+| `src/assets/production/audio/hint.wav` | 11068 | WAV | 250 ms | 1 ch, 16-bit, 22050 Hz | bundled by src/services/feedback.ts | **keep: runtime feedback** |
+| `src/assets/production/audio/launch.wav` | 9746 | WAV | 220 ms | 1 ch, 16-bit, 22050 Hz | bundled by src/services/feedback.ts | **keep: runtime feedback** |
+| `src/assets/production/audio/rotation.wav` | 6568 | WAV | 148 ms | 1 ch, 16-bit, 22050 Hz | bundled by src/services/feedback.ts | **keep: runtime feedback** |
+| `src/assets/production/audio/token-press.wav` | 3792 | WAV | 85 ms | 1 ch, 16-bit, 22050 Hz | bundled by src/services/feedback.ts | **keep: runtime feedback** |
+| `src/assets/production/audio/win.wav` | 22092 | WAV | 500 ms | 1 ch, 16-bit, 22050 Hz | bundled by src/services/feedback.ts | **keep: runtime feedback** |
+| `src/assets/production/backgrounds/calm-canvas.svg` | 319 | SVG | 0 0 360 800 | valid XML + viewBox | canonical source mirrored by code-native react-native-svg components | **keep: original production source** |
+| `src/assets/production/brand/brand-mark.svg` | 475 | SVG | 0 0 64 64 | valid XML + viewBox | canonical source mirrored by code-native react-native-svg components | **keep: original production source** |
+| `src/assets/production/effects/spark.svg` | 155 | SVG | 0 0 24 24 | valid XML + viewBox | canonical source mirrored by code-native react-native-svg components | **keep: original production source** |
+| `src/assets/production/hazards/pulse-hazard.svg` | 426 | SVG | 0 0 64 64 | valid XML + viewBox | canonical source mirrored by code-native react-native-svg components | **keep: original production source** |
+| `src/assets/production/obstacles/wall.svg` | 433 | SVG | 0 0 64 64 | valid XML + viewBox | canonical source mirrored by code-native react-native-svg components | **keep: original production source** |
+| `src/assets/production/ui/check.svg` | 204 | SVG | 0 0 24 24 | valid XML + viewBox | canonical source mirrored by code-native react-native-svg components | **keep: original production source** |
+| `src/assets/production/ui/close.svg` | 174 | SVG | 0 0 24 24 | valid XML + viewBox | canonical source mirrored by code-native react-native-svg components | **keep: original production source** |
+| `src/assets/production/ui/haptics.svg` | 323 | SVG | 0 0 24 24 | valid XML + viewBox | canonical source mirrored by code-native react-native-svg components | **keep: original production source** |
+| `src/assets/production/ui/hint.svg` | 288 | SVG | 0 0 24 24 | valid XML + viewBox | canonical source mirrored by code-native react-native-svg components | **keep: original production source** |
+| `src/assets/production/ui/home.svg` | 226 | SVG | 0 0 24 24 | valid XML + viewBox | canonical source mirrored by code-native react-native-svg components | **keep: original production source** |
+| `src/assets/production/ui/motion.svg` | 215 | SVG | 0 0 24 24 | valid XML + viewBox | canonical source mirrored by code-native react-native-svg components | **keep: original production source** |
+| `src/assets/production/ui/next.svg` | 199 | SVG | 0 0 24 24 | valid XML + viewBox | canonical source mirrored by code-native react-native-svg components | **keep: original production source** |
+| `src/assets/production/ui/reset.svg` | 217 | SVG | 0 0 24 24 | valid XML + viewBox | canonical source mirrored by code-native react-native-svg components | **keep: original production source** |
+| `src/assets/production/ui/restart.svg` | 227 | SVG | 0 0 24 24 | valid XML + viewBox | canonical source mirrored by code-native react-native-svg components | **keep: original production source** |
+| `src/assets/production/ui/settings.svg` | 423 | SVG | 0 0 24 24 | valid XML + viewBox | canonical source mirrored by code-native react-native-svg components | **keep: original production source** |
+| `src/assets/production/ui/sound.svg` | 250 | SVG | 0 0 24 24 | valid XML + viewBox | canonical source mirrored by code-native react-native-svg components | **keep: original production source** |
+| `src/assets/restart.png` | 17002 | PNG | 1024x1024 | alpha | no production TS/TSX reference | **preserve: legacy source history** |
+| `src/assets/wall.png` | 38063 | PNG | 1024x1024 | alpha | no production TS/TSX reference | **preserve: legacy source history** |
 
 ## Findings
 
-- The legacy bitmap pack is internally consistent enough to preserve as source history, but it is not used by the current app UI.
-- `hero-map.png` is the largest production-source candidate at more than 2 MB and reads like an ad creative rather than in-product Home art.
-- Four separate direction PNGs risk visual-weight drift and filtering differences; one reusable SVG path is the production-safe replacement.
-- Wall and hazard bitmaps are readable but do not match the target Premium Soft Minimal material system.
-- Root `emu-*.png` and `artifacts/debug-*.png` files are local captures. They are retained and excluded from production use.
-- No JPEG, WebP, SVG, custom font, audio file, or Unity source asset existed at baseline.
+- Validated 18 production SVG files and 8 production WAV files.
+- Every production SVG parses as XML and supplies a density-independent `viewBox`.
+- Every WAV opens as PCM media; all eight cues are required by `src/services/feedback.ts`.
+- Production SVG files are canonical design sources. Runtime components mirror their
+  geometry so state and direction can animate without rasterization.
+- Legacy PNGs remain unreferenced by project TS/TSX, except `app-icon.png` through
+  `app.json`. They are retained as source history and are not used for gameplay UI.
+- The exit treatment uses board-edge geometry and `exit.wav`; no special exit cell
+  or extra exit asset exists.
+- Production v3 contains no third-party visual, font, music, or sound asset.
 
-## Decision
+## Cleanup and lifecycle check
 
-Keep the original files untouched. Build the selected production system under `src/assets/production` and switch usage deliberately.
-Do not copy pixels, shapes, or branding from external reference games.
+`src/services/feedback.ts` stops players when sound is disabled, invalidates pending
+requests, and releases every player during disposal. Gameplay animations and timers
+cancel on unmount/session change. No generated APK, keystore, or build output belongs
+in the repository.

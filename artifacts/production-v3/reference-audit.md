@@ -243,3 +243,14 @@ Does not fit:
 
 No reference image is downloaded into production assets. No external asset is
 reused. Links and descriptions are retained solely as research evidence.
+
+## Completion-pass verification
+
+The three Android review passes used only unedited captures from Arrow Puzzle's
+own release runtime. The selected Premium Soft Minimal direction still matches
+the useful reference principles above: a dominant board, compact meta UI,
+direction-first pieces, visible late-game density, object-attached tutorials,
+and a contextual Win surface.
+
+No review correction introduced copied pixels, traced geometry, third-party
+audio, store branding, currencies, boosters, ads, or a new mechanic.

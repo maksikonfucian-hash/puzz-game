@@ -1,53 +1,79 @@
-# Arrow Puzzle Game
+# Arrow Puzzle
 
-Небольшая тактическая головоломка на React Native и Expo. Нажимайте на агентов, чтобы вывести их за пределы поля. Свободный путь эвакуирует агента, а люди, встретившиеся на пути, поворачиваются на 90° по часовой стрелке.
+A compact tactical puzzle for React Native and Expo. Tap an agent to launch it
+in its arrow direction. A clear path removes the agent; agents crossed by the
+path rotate 90 degrees clockwise. Blocked taps give feedback but do not count
+as moves.
 
-## Возможности
+## Production v3
 
-- 10 уровней с сохранением прогресса и лучшего результата;
-- адаптивное поле для узких и высоких Android-экранов;
-- анимации запуска, блокировки и Panic Chain без дублирования фишек;
-- подсказки, tutorial, restart, выбор уровня и экран победы;
-- детерминированный BFS solver и проверка исходного JSON уровней;
-- CI-проверки TypeScript, уровней и Android Expo export.
+- 20 unique, solver-validated levels with a measured progression from 3x3
+  onboarding boards to a dense 6x6 finale.
+- Panic Chain is introduced at Level 7 after the base launch/blocking rules.
+- Deterministic move accounting, stale-session guards, single-token launch,
+  safe Home/Restart interruption, and non-mutating Hint.
+- Persisted progress, unlocked level, tutorial state, and best move count.
+- Independent Sound, Haptics, and Reduced Motion settings.
+- Original Premium Soft Minimal vector system and eight original WAV cues.
+- Responsive Android presentation verified at 360x800 dp and about 412x915 dp.
 
-## Локальный запуск
+The level wire format remains the JSON structure in `src/data/levels.json`.
+There is no Undo and no special exit-cell mechanic.
 
-Требуется Node.js 20.
+## Run locally
+
+Node.js 20 is used in CI.
 
 ```bash
 npm install
 npm start
 ```
 
-Для Android-устройства или эмулятора:
+For an Android device or emulator:
 
 ```bash
 npm run android
 ```
 
-## Проверки
+## Validate
 
 ```bash
 npm run typecheck
+npm run lint
+npm test
 npm run validate:levels
 npx expo export --platform android
 ```
 
-Validator проверяет структуру исходного `levels.json`, пересечения объектов и решаемость каждого уровня. Он печатает минимальное число успешных ходов и стабильную последовательность решения, но никогда не изменяет данные уровней.
+The level validator checks schema integrity, bounds, overlaps, duplicates,
+solvability, solver limits, exact `perfectMoves`, density, branching, visited
+states, and difficulty classification for all 20 levels. Jest covers the
+engine, solver, validator, session orchestration, and progress serialization.
 
-## Архитектура
+GitHub Actions runs `npm ci`, typecheck, lint, tests, level validation, and an
+Android Expo export.
 
-- `src/App.tsx` — навигация экранов и постоянный прогресс в AsyncStorage;
-- `src/components/home` — домашний экран и выбор уровня;
-- `src/components/game` — игровое поле, фишки и transient gameplay state;
-- `src/theme/gameTheme.ts` — общая light tactile дизайн-система;
-- `src/game/engine.ts` — неизменённая игровая механика;
-- `src/game/solver.ts` — независимый от UI BFS solver;
-- `scripts/validate-levels.ts` — raw JSON validator и запуск solver.
+## Architecture
 
-## Android evidence
+- `src/game/engine.ts`: gameplay transitions and invariant enforcement.
+- `src/game/solver.ts`: deterministic breadth-first solver and traversal stats.
+- `src/game/levelAnalysis.ts`: density, branching, and difficulty metrics.
+- `src/game/levelValidation.ts`: pure structural and solver validation.
+- `src/game/session.ts`: pure session and committed-move helpers.
+- `src/services/progress.ts`: pure progress parsing/serialization plus storage
+  orchestration.
+- `src/components/game`: board, token animation, feedback, tutorials, and Win.
+- `src/components/home`: Home and level selection.
+- `src/components/settings`: accessible settings and protected reset.
 
-Реальные скриншоты с эмулятора и подробный протокол ручной проверки находятся в [`artifacts/vertical-slice`](artifacts/vertical-slice). Существующий `ArrowPuzzleGame-release.apk` сохранён без изменений; проверочный APK собирался отдельно и не коммитится.
+## Evidence and assets
 
-Для публикации в Google Play всё ещё нужны production keystore, store listing и privacy policy.
+The production completion report is in
+[`artifacts/production-v3/production-completion-report.md`](artifacts/production-v3/production-completion-report.md).
+Unedited Android captures and accessibility hierarchies are under
+[`artifacts/production-v3/android`](artifacts/production-v3/android).
+
+Production artwork and sound are original to this repository. See
+[`THIRD_PARTY_ASSETS.md`](THIRD_PARTY_ASSETS.md) and the
+[`asset audit`](artifacts/production-v3/asset-audit.md). APKs, signing material,
+native build output, and temporary captures are excluded from commits.

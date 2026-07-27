@@ -7,7 +7,7 @@ import React, {
   useState,
 } from 'react';
 import {
-  Animated,
+  Modal,
   Pressable,
   StyleSheet,
   Text,
@@ -30,7 +30,6 @@ import {
   radii,
   shadows,
   spacing,
-  springs,
   touchTargets,
   typography,
 } from '../../theme/gameTheme';
@@ -500,47 +499,25 @@ function WinOverlay({
   onNext: () => void;
   onHome: () => void;
 }) {
-  const entrance = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const animation = Animated.spring(entrance, {
-      toValue: 1,
-      ...springs.overlay,
-      useNativeDriver: true,
-    });
-    animation.start();
-    return () => {
-      animation.stop();
-      entrance.stopAnimation();
-    };
-  }, [entrance]);
-
   return (
-    <View style={styles.winOverlay}>
-      <Animated.View
-        style={[
-          styles.winCard,
-          shadows.raised,
-          {
-            opacity: entrance,
-            transform: [
-              {
-                scale: entrance.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0.9, 1],
-                }),
-              },
-            ],
-          },
-        ]}
-      >
+    <Modal
+      animationType="fade"
+      onRequestClose={onHome}
+      statusBarTranslucent
+      transparent
+      visible
+    >
+      <View style={styles.winOverlay}>
+        <View style={[styles.winCard, shadows.raised]}>
         <View style={styles.particles}>
           {Array.from({ length: 6 }, (_, index) => (
             <View
               key={index}
               style={[
                 styles.particle,
+                particlePositions[index],
                 {
-                  transform: [{ rotate: `${index * 30}deg` }],
+                  transform: [{ rotate: `${index * 24 - 54}deg` }],
                   backgroundColor: index % 2 === 0 ? colors.success : colors.primary,
                 },
               ]}
@@ -590,8 +567,9 @@ function WinOverlay({
             <Text style={styles.secondaryButtonText}>Home</Text>
           </Pressable>
         )}
-      </Animated.View>
-    </View>
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -609,6 +587,15 @@ function blockedMessage(blocker: BlockedFeedback['blocker']): string {
   if (blocker === 'wall') return 'A wall blocks the path';
   return 'A hazard blocks the path';
 }
+
+const particlePositions = [
+  { top: 22, left: 34 },
+  { top: 56, left: 23 },
+  { top: 24, right: 42 },
+  { top: 66, right: 24 },
+  { top: 134, left: 27 },
+  { top: 142, right: 31 },
+] as const;
 
 const styles = StyleSheet.create({
   screen: {
@@ -837,10 +824,6 @@ const styles = StyleSheet.create({
     width: 7,
     height: 18,
     borderRadius: radii.pill,
-    top: 18,
-    left: '50%',
-    marginLeft: -3,
-    transformOrigin: 'center 100px',
     opacity: 0.55,
   },
 });

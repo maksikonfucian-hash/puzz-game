@@ -1,8 +1,19 @@
-# Arrow Puzzle Game — React Native port
+# Arrow Puzzle Game
 
-React Native/Expo-перенос Unity-проекта `D:\unity\unity_games\puz\puz`.
+Небольшая тактическая головоломка на React Native и Expo. Нажимайте на агентов, чтобы вывести их за пределы поля. Свободный путь эвакуирует агента, а люди, встретившиеся на пути, поворачиваются на 90° по часовой стрелке.
 
-## Запуск
+## Возможности
+
+- 10 уровней с сохранением прогресса и лучшего результата;
+- адаптивное поле для узких и высоких Android-экранов;
+- анимации запуска, блокировки и Panic Chain без дублирования фишек;
+- подсказки, tutorial, restart, выбор уровня и экран победы;
+- детерминированный BFS solver и проверка исходного JSON уровней;
+- CI-проверки TypeScript, уровней и Android Expo export.
+
+## Локальный запуск
+
+Требуется Node.js 20.
 
 ```bash
 npm install
@@ -15,45 +26,28 @@ npm start
 npm run android
 ```
 
-## Проверка перед сборкой
+## Проверки
 
 ```bash
 npm run typecheck
+npm run validate:levels
 npx expo export --platform android
 ```
 
-## Сборка APK
+Validator проверяет структуру исходного `levels.json`, пересечения объектов и решаемость каждого уровня. Он печатает минимальное число успешных ходов и стабильную последовательность решения, но никогда не изменяет данные уровней.
 
-Готовый APK находится в корне проекта:
+## Архитектура
 
-`ArrowPuzzleGame-release.apk`
+- `src/App.tsx` — навигация экранов и постоянный прогресс в AsyncStorage;
+- `src/components/home` — домашний экран и выбор уровня;
+- `src/components/game` — игровое поле, фишки и transient gameplay state;
+- `src/theme/gameTheme.ts` — общая light tactile дизайн-система;
+- `src/game/engine.ts` — неизменённая игровая механика;
+- `src/game/solver.ts` — независимый от UI BFS solver;
+- `scripts/validate-levels.ts` — raw JSON validator и запуск solver.
 
-В окружении с кириллическим путём проект собирается через временную ASCII-копию. Для локальной release-сборки используются Android Studio JBR, Android SDK и отдельный Gradle-кэш:
+## Android evidence
 
-```powershell
-$env:JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'
-$env:ANDROID_HOME='C:\AndroidUser'
-$env:ANDROID_SDK_ROOT='C:\AndroidUser'
-$env:GRADLE_USER_HOME='C:\gradle-home'
-$env:NODE_ENV='production'
-cd C:\arrow-puzzle-build\android
-.\gradlew.bat assembleRelease --no-daemon
-```
+Реальные скриншоты с эмулятора и подробный протокол ручной проверки находятся в [`artifacts/vertical-slice`](artifacts/vertical-slice). Существующий `ArrowPuzzleGame-release.apk` сохранён без изменений; проверочный APK собирался отдельно и не коммитится.
 
-Для публикации в Google Play нужно заменить debug signing на production keystore и подготовить store listing, privacy policy и скриншоты.
-
-## Что перенесено и улучшено
-
-- 10 уровней из `Assets/Resources/Levels/levels.json`;
-- игровая сетка с людьми, стенами, опасностями и выходами;
-- тап по человеку и движение по направлению стрелки;
-- блокировка маршрута человеком, стеной или hazard;
-- Panic Chain: соседние люди на пути поворачиваются по часовой стрелке;
-- счётчик ходов, perfect moves и best moves;
-- новый control-room интерфейс с hero map, mission brief и level rail;
-- ассеты из Unity и новые bitmap-ассеты интерфейса;
-- анимации появления поля, движения, blocked/shake, подсветки маршрута и победы;
-- стартовый экран, продолжение, restart, home и win popup;
-- сохранение прогресса и tutorial-флага через AsyncStorage.
-
-Игровая логика находится в `src/game/engine.ts`, экран и UI — в `src/App.tsx`, уровни — в `src/data/levels.json`, ассеты — в `src/assets/`.
+Для публикации в Google Play всё ещё нужны production keystore, store listing и privacy policy.

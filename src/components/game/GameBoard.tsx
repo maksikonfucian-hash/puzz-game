@@ -1,5 +1,11 @@
-import React, { memo, useMemo } from 'react';
-import { PixelRatio, StyleSheet, View } from 'react-native';
+import React, { memo, useEffect, useMemo, useRef } from 'react';
+import {
+  Animated,
+  Easing,
+  PixelRatio,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import type {
   Cell,
@@ -71,6 +77,7 @@ type GameBoardProps = {
   tutorialAgentId: string | null;
   rotationTransitions: Record<string, RotationTransition>;
   inputLocked: boolean;
+  reducedMotion: boolean;
   onPersonPress: (person: Person) => void;
   onLaunchComplete: (personId: string, sessionId: number) => void;
   onRotationComplete: (personId: string, sessionId: number) => void;
@@ -147,6 +154,7 @@ export function GameBoard({
   tutorialAgentId,
   rotationTransitions,
   inputLocked,
+  reducedMotion,
   onPersonPress,
   onLaunchComplete,
   onRotationComplete,
@@ -155,6 +163,25 @@ export function GameBoard({
     () => createBoardGeometry(game.level, maxWidth, maxHeight),
     [game.level, maxHeight, maxWidth],
   );
+  const appearance = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
+
+  useEffect(() => {
+    if (reducedMotion) {
+      appearance.setValue(1);
+      return;
+    }
+    const animation = Animated.timing(appearance, {
+      toValue: 1,
+      duration: 220,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => {
+      animation.stop();
+      appearance.stopAnimation();
+    };
+  }, [appearance, reducedMotion]);
   const wallKeys = useMemo(
     () => new Set(game.level.walls.map(cellKey)),
     [game.level.walls],
@@ -173,12 +200,24 @@ export function GameBoard({
   );
 
   return (
-    <View
+    <Animated.View
       accessibilityLabel={`Puzzle board, ${game.level.width} by ${game.level.height}`}
       style={[
         styles.board,
         shadows.raised,
-        { width: geometry.boardWidth, height: geometry.boardHeight },
+        {
+          width: geometry.boardWidth,
+          height: geometry.boardHeight,
+          opacity: appearance,
+          transform: [
+            {
+              scale: appearance.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0.985, 1],
+              }),
+            },
+          ],
+        },
       ]}
     >
       {cells.map((cell) => {
@@ -228,13 +267,14 @@ export function GameBoard({
             blockerHighlighted={blockedFeedback?.blockerId === person.id}
             launch={launch}
             rotation={rotationTransitions[person.id]}
+            reducedMotion={reducedMotion}
             onPress={() => onPersonPress(person)}
             onLaunchComplete={onLaunchComplete}
             onRotationComplete={onRotationComplete}
           />
         );
       })}
-    </View>
+    </Animated.View>
   );
 }
 

@@ -23,6 +23,12 @@ import {
 import levelsSource from './data/levels.json';
 import { parseLevels } from './game/engine';
 import {
+  configureFeedback,
+  disposeFeedback,
+  initializeFeedback,
+  playFeedback,
+} from './services/feedback';
+import {
   colors,
   radii,
   spacing,
@@ -118,6 +124,15 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    void initializeFeedback();
+    return disposeFeedback;
+  }, []);
+
+  useEffect(() => {
+    configureFeedback(preferences);
+  }, [preferences]);
+
   function updateProgress(updater: (previous: Progress) => Progress) {
     setProgress((previous) => {
       const next = updater(previous);
@@ -186,33 +201,61 @@ export default function App() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="dark" backgroundColor={colors.canvasWarm} />
       {screen === 'home' && (
-        <HomeScreen
-          progress={progress}
-          levelCount={levels.length}
-          resetPrompt={resetPrompt}
-          onPlay={() => loadLevel(1)}
-          onContinue={() =>
-            loadLevel(Math.max(progress.currentLevel, progress.highestUnlocked))
-          }
-          onSelectLevel={loadLevel}
-          onSettings={() => setSettingsOpen(true)}
-          onReset={() => setResetPrompt(true)}
-          onCancelReset={() => setResetPrompt(false)}
-          onConfirmReset={resetProgress}
-        />
+        <ScreenEntrance
+          key="home"
+          reducedMotion={preferences.reducedMotion}
+        >
+          <HomeScreen
+            progress={progress}
+            levelCount={levels.length}
+            resetPrompt={resetPrompt}
+            onPlay={() => {
+              playFeedback('button');
+              loadLevel(1);
+            }}
+            onContinue={() => {
+              playFeedback('button');
+              loadLevel(
+                Math.max(progress.currentLevel, progress.highestUnlocked),
+              );
+            }}
+            onSelectLevel={(levelNumber) => {
+              playFeedback('button');
+              loadLevel(levelNumber);
+            }}
+            onSettings={() => {
+              playFeedback('button');
+              setSettingsOpen(true);
+            }}
+            onReset={() => {
+              playFeedback('button');
+              setResetPrompt(true);
+            }}
+            onCancelReset={() => {
+              playFeedback('button');
+              setResetPrompt(false);
+            }}
+            onConfirmReset={resetProgress}
+          />
+        </ScreenEntrance>
       )}
       {screen === 'game' && currentLevel && (
-        <GameScreen
-          key={`level-${currentLevel.level}`}
-          level={currentLevel}
-          savedBestMoves={progress.bestMoves[String(currentLevel.level)]}
-          tutorialSeen={progress.tutorialSeen}
-          onTutorialSeen={markTutorialSeen}
-          onLevelComplete={completeLevel}
-          onHome={() => setScreen('home')}
-          onNext={loadLevel}
-          hasNext={currentLevel.level < levels.length}
-        />
+        <ScreenEntrance
+          key={`game-${currentLevel.level}`}
+          reducedMotion={preferences.reducedMotion}
+        >
+          <GameScreen
+            level={currentLevel}
+            savedBestMoves={progress.bestMoves[String(currentLevel.level)]}
+            tutorialSeen={progress.tutorialSeen}
+            onTutorialSeen={markTutorialSeen}
+            onLevelComplete={completeLevel}
+            onHome={() => setScreen('home')}
+            onNext={loadLevel}
+            hasNext={currentLevel.level < levels.length}
+            reducedMotion={preferences.reducedMotion}
+          />
+        </ScreenEntrance>
       )}
       <SettingsOverlay
         visible={settingsOpen}
@@ -222,6 +265,53 @@ export default function App() {
         onClose={() => setSettingsOpen(false)}
       />
     </SafeAreaView>
+  );
+}
+
+function ScreenEntrance({
+  children,
+  reducedMotion,
+}: {
+  children: React.ReactNode;
+  reducedMotion: boolean;
+}) {
+  const progress = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
+
+  useEffect(() => {
+    if (reducedMotion) {
+      progress.setValue(1);
+      return;
+    }
+    const animation = Animated.timing(progress, {
+      toValue: 1,
+      duration: 180,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => {
+      animation.stop();
+      progress.stopAnimation();
+    };
+  }, [progress, reducedMotion]);
+
+  return (
+    <Animated.View
+      style={{
+        flex: 1,
+        opacity: progress,
+        transform: [
+          {
+            translateY: progress.interpolate({
+              inputRange: [0, 1],
+              outputRange: [reducedMotion ? 0 : 6, 0],
+            }),
+          },
+        ],
+      }}
+    >
+      {children}
+    </Animated.View>
   );
 }
 

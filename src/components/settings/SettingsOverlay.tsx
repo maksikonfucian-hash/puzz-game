@@ -20,6 +20,7 @@ import {
   touchTargets,
   typography,
 } from '../../theme/gameTheme';
+import { playFeedback } from '../../services/feedback';
 
 export type UserPreferences = {
   sound: boolean;
@@ -49,6 +50,7 @@ export function SettingsOverlay({
   const [confirmingReset, setConfirmingReset] = useState(false);
 
   const close = () => {
+    playFeedback('button');
     setConfirmingReset(false);
     onClose();
   };
@@ -95,35 +97,41 @@ export function SettingsOverlay({
             icon="sound"
             label="Sound"
             value={preferences.sound}
-            onPress={() =>
-              onChange({ ...preferences, sound: !preferences.sound })
-            }
+            onPress={() => {
+              playFeedback('button');
+              onChange({ ...preferences, sound: !preferences.sound });
+            }}
           />
           <SettingToggle
             icon="haptics"
             label="Haptics"
             value={preferences.haptics}
-            onPress={() =>
-              onChange({ ...preferences, haptics: !preferences.haptics })
-            }
+            onPress={() => {
+              playFeedback('button');
+              onChange({ ...preferences, haptics: !preferences.haptics });
+            }}
           />
           <SettingToggle
             icon="motion"
             label="Reduced motion"
             value={preferences.reducedMotion}
-            onPress={() =>
+            onPress={() => {
+              playFeedback('button');
               onChange({
                 ...preferences,
                 reducedMotion: !preferences.reducedMotion,
-              })
-            }
+              });
+            }}
           />
 
           {!confirmingReset ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Reset progress"
-              onPress={() => setConfirmingReset(true)}
+              onPress={() => {
+                playFeedback('button');
+                setConfirmingReset(true);
+              }}
               style={({ pressed }) => [
                 styles.resetRow,
                 pressed && styles.pressed,
@@ -146,7 +154,10 @@ export function SettingsOverlay({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Cancel reset"
-                  onPress={() => setConfirmingReset(false)}
+                  onPress={() => {
+                    playFeedback('button');
+                    setConfirmingReset(false);
+                  }}
                   style={styles.cancelButton}
                 >
                   <Text style={styles.cancelText}>Cancel</Text>
@@ -155,6 +166,7 @@ export function SettingsOverlay({
                   accessibilityRole="button"
                   accessibilityLabel="Confirm reset progress"
                   onPress={() => {
+                    playFeedback('button');
                     setConfirmingReset(false);
                     onResetProgress();
                     onClose();

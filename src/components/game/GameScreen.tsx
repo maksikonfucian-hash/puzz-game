@@ -29,6 +29,10 @@ import {
   type Person,
 } from '../../game/engine';
 import {
+  playFeedback,
+  stopFeedback,
+} from '../../services/feedback';
+import {
   colors,
   durations,
   layout,
@@ -57,6 +61,7 @@ type GameScreenProps = {
   onHome: () => void;
   onNext: (levelNumber: number) => void;
   hasNext: boolean;
+  reducedMotion: boolean;
 };
 
 export function GameScreen({
@@ -68,6 +73,7 @@ export function GameScreen({
   onHome,
   onNext,
   hasNext,
+  reducedMotion,
 }: GameScreenProps) {
   const { width, height } = useWindowDimensions();
   const [game, setGame] = useState<GameState>(() => createGameState(level));
@@ -133,6 +139,7 @@ export function GameScreen({
       gameSessionRef.current += 1;
       clearTimers();
       activeMoveRef.current = null;
+      stopFeedback();
     };
   }, [clearTimers]);
 
@@ -167,10 +174,12 @@ export function GameScreen({
     (person: Person) => {
       if (activeMoveRef.current || winMoveCount !== null) return;
       const sessionId = gameSessionRef.current;
+      playFeedback('token');
       const outcome = tryMove(game, person.id);
       if (!outcome) return;
 
       if (outcome.kind === 'blocked') {
+        playFeedback('blocked');
         feedbackSequenceRef.current += 1;
         const feedback: BlockedFeedback = {
           agentId: person.id,
@@ -192,6 +201,7 @@ export function GameScreen({
         sessionId,
       };
       activeMoveRef.current = pending;
+      playFeedback('launch');
       setBlockedFeedback(null);
       setHintAgentId(null);
       setActiveMove(pending);
@@ -233,10 +243,12 @@ export function GameScreen({
       const won = pending.outcome.state.people.length === 0;
 
       activeMoveRef.current = null;
+      playFeedback('exit');
       setGame(pending.outcome.state);
       setMoves(committedMoveCount);
       setActiveMove(null);
       setRotationTransitions(transitions);
+      if (transitionEntries.length > 0) playFeedback('rotation');
 
       if (level.level === 1 && tutorial === 'tap') finishTutorial('tap');
       if (level.level === 4 && transitionEntries.length > 0 && tutorial === 'panic') {
@@ -247,12 +259,16 @@ export function GameScreen({
         onLevelComplete(level.level, committedMoveCount);
         const rotationWindow =
           transitionEntries.length > 0
-            ? durations.rotation + (transitionEntries.length - 1) * 40
+            ? durations.rotation +
+              (transitionEntries.length - 1) * durations.rotationStagger
             : 0;
         scheduleGuarded(
           sessionId,
           rotationWindow + durations.winDelay,
-          () => setWinMoveCount(committedMoveCount),
+          () => {
+            playFeedback('win');
+            setWinMoveCount(committedMoveCount);
+          },
         );
       }
     },
@@ -284,11 +300,14 @@ export function GameScreen({
     const selected = hintCandidates[hintCursorRef.current % hintCandidates.length];
     hintCursorRef.current = (hintCursorRef.current + 1) % hintCandidates.length;
     setHintAgentId(selected.id);
+    playFeedback('hint');
     scheduleGuarded(sessionId, durations.hint, () => setHintAgentId(null));
   }, [hintCandidates, scheduleGuarded, winMoveCount]);
 
   const handleRestart = useCallback(() => {
+    stopFeedback();
     invalidateSession();
+    playFeedback('button');
     setGame(createGameState(level));
     setMoves(0);
     hintCursorRef.current = 0;
@@ -296,12 +315,16 @@ export function GameScreen({
   }, [invalidateSession, level, tutorialSeen]);
 
   const handleHome = useCallback(() => {
+    stopFeedback();
     invalidateSession();
+    playFeedback('button');
     onHome();
   }, [invalidateSession, onHome]);
 
   const handleNext = useCallback(() => {
+    stopFeedback();
     invalidateSession();
+    playFeedback('button');
     onNext(level.level + 1);
   }, [invalidateSession, level.level, onNext]);
 
@@ -348,6 +371,7 @@ export function GameScreen({
           tutorialAgentId={tutorialAgentId}
           rotationTransitions={rotationTransitions}
           inputLocked={activeMove !== null || winMoveCount !== null}
+          reducedMotion={reducedMotion}
           onPersonPress={handlePersonPress}
           onLaunchComplete={handleLaunchComplete}
           onRotationComplete={handleRotationComplete}
@@ -393,7 +417,10 @@ export function GameScreen({
       {tutorial && (
         <TutorialCard
           kind={tutorial}
-          onDismiss={() => finishTutorial(tutorial)}
+          onDismiss={() => {
+            playFeedback('button');
+            finishTutorial(tutorial);
+          }}
         />
       )}
 
@@ -403,6 +430,7 @@ export function GameScreen({
           perfectMoves={level.perfectMoves}
           bestMoves={bestMoves ?? winMoveCount}
           hasNext={hasNext}
+          reducedMotion={reducedMotion}
           onNext={handleNext}
           onHome={handleHome}
         />
@@ -506,6 +534,7 @@ function WinOverlay({
   perfectMoves,
   bestMoves,
   hasNext,
+  reducedMotion,
   onNext,
   onHome,
 }: {
@@ -513,12 +542,13 @@ function WinOverlay({
   perfectMoves: number;
   bestMoves: number;
   hasNext: boolean;
+  reducedMotion: boolean;
   onNext: () => void;
   onHome: () => void;
 }) {
   return (
     <Modal
-      animationType="fade"
+      animationType={reducedMotion ? 'none' : 'fade'}
       onRequestClose={onHome}
       statusBarTranslucent
       transparent

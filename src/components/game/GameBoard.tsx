@@ -26,6 +26,10 @@ import {
   spacing,
 } from '../../theme/gameTheme';
 import {
+  chapterForLevel,
+  type ChapterTheme,
+} from '../../theme/chapterTheme';
+import {
   AgentToken,
   type LaunchMotion,
   type RotationTransition,
@@ -163,6 +167,7 @@ export function GameBoard({
     () => createBoardGeometry(game.level, maxWidth, maxHeight),
     [game.level, maxHeight, maxWidth],
   );
+  const chapter = chapterForLevel(game.level.level);
   const appearance = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
 
   useEffect(() => {
@@ -208,6 +213,8 @@ export function GameBoard({
         {
           width: geometry.boardWidth,
           height: geometry.boardHeight,
+          borderColor: chapter.boardEdge,
+          backgroundColor: chapter.board,
           opacity: appearance,
           transform: [
             {
@@ -238,6 +245,7 @@ export function GameBoard({
             wall={wallKeys.has(key)}
             hazard={hazardKeys.has(key)}
             blockerHighlighted={blockerHighlighted}
+            chapter={chapter}
           />
         );
       })}
@@ -287,6 +295,7 @@ function BoardCellComponent({
   wall,
   hazard,
   blockerHighlighted,
+  chapter,
 }: {
   x: number;
   y: number;
@@ -296,6 +305,7 @@ function BoardCellComponent({
   wall: boolean;
   hazard: boolean;
   blockerHighlighted: boolean;
+  chapter: ChapterTheme;
 }) {
   return (
     <View
@@ -307,7 +317,8 @@ function BoardCellComponent({
           left,
           top,
           backgroundColor:
-            (x + y) % 2 === 0 ? colors.cellSurface : colors.cellSurfaceAlt,
+            (x + y) % 2 === 0 ? chapter.cell : chapter.cellAlt,
+          borderColor: chapter.grid,
         },
         blockerHighlighted && styles.blockedCell,
       ]}

@@ -68,6 +68,9 @@ Android Expo export.
 
 ## Evidence and assets
 
+The current market gap analysis and release roadmap are in
+[`docs/MOBILE_MARKET_RELEASE_PLAN.md`](docs/MOBILE_MARKET_RELEASE_PLAN.md).
+
 The production completion report is in
 [`artifacts/production-v3/production-completion-report.md`](artifacts/production-v3/production-completion-report.md).
 Unedited Android captures and accessibility hierarchies are under

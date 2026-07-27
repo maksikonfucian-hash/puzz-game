@@ -251,7 +251,7 @@ export function GameScreen({
       if (transitionEntries.length > 0) playFeedback('rotation');
 
       if (level.level === 1 && tutorial === 'tap') finishTutorial('tap');
-      if (level.level === 4 && transitionEntries.length > 0 && tutorial === 'panic') {
+      if (level.level === 7 && transitionEntries.length > 0 && tutorial === 'panic') {
         finishTutorial('panic');
       }
 
@@ -639,7 +639,7 @@ function initialTutorial(
   seen: Record<string, boolean>,
 ): TutorialKind | null {
   if (levelNumber === 1 && !seen.tap) return 'tap';
-  if (levelNumber === 4 && !seen.panic) return 'panic';
+  if (levelNumber === 7 && !seen.panic) return 'panic';
   return null;
 }
 

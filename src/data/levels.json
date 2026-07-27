@@ -2,42 +2,56 @@
   "levels": [
     {
       "level": 1,
-      "purpose": "Basic tap-to-exit onboarding.",
-      "teaches": "A clear path means the person leaves the board.",
-      "intendedSolution": "A",
+      "purpose": "A single clear exit on a compact board.",
+      "teaches": "Tap an agent whose arrow has a clear route to the edge.",
+      "intendedSolution": "person-0",
       "perfectMoves": 1,
-      "width": 4,
-      "height": 4,
-      "people": [
-        { "x": 1, "y": 1, "direction": 1 }
-      ],
+      "width": 3,
+      "height": 3,
+      "people": [{ "x": 1, "y": 1, "direction": 1 }],
       "walls": [],
       "hazards": []
     },
     {
       "level": 2,
-      "purpose": "Multiple independent exits.",
-      "teaches": "Any person with a clear path can be evacuated.",
-      "intendedSolution": "A, B in any order",
+      "purpose": "Two independent exits introduce choice.",
+      "teaches": "Agents may leave in more than one valid order.",
+      "intendedSolution": "person-0, person-1",
       "perfectMoves": 2,
-      "width": 4,
-      "height": 4,
+      "width": 3,
+      "height": 3,
       "people": [
-        { "x": 0, "y": 1, "direction": 1 },
-        { "x": 3, "y": 2, "direction": 3 }
+        { "x": 0, "y": 0, "direction": 3 },
+        { "x": 2, "y": 2, "direction": 1 }
       ],
       "walls": [],
       "hazards": []
     },
     {
       "level": 3,
-      "purpose": "Person blockers.",
-      "teaches": "A person blocks another person's evacuation path.",
-      "intendedSolution": "Right person, then left person",
+      "purpose": "A person can block another person's route.",
+      "teaches": "Move the front agent before the agent behind it.",
+      "intendedSolution": "person-1, person-0",
       "perfectMoves": 2,
-      "width": 4,
-      "height": 4,
+      "width": 3,
+      "height": 3,
       "people": [
+        { "x": 0, "y": 1, "direction": 1 },
+        { "x": 1, "y": 1, "direction": 1 }
+      ],
+      "walls": [],
+      "hazards": []
+    },
+    {
+      "level": 4,
+      "purpose": "A three-agent queue makes move order explicit.",
+      "teaches": "Clear a line from the edge inward.",
+      "intendedSolution": "person-2, person-1, person-0",
+      "perfectMoves": 3,
+      "width": 3,
+      "height": 3,
+      "people": [
+        { "x": 0, "y": 1, "direction": 1 },
         { "x": 1, "y": 1, "direction": 1 },
         { "x": 2, "y": 1, "direction": 1 }
       ],
@@ -45,144 +59,346 @@
       "hazards": []
     },
     {
-      "level": 4,
-      "purpose": "First order-dependent setup.",
-      "teaches": "A blocked person can become solvable after another evacuation rotates them.",
-      "intendedSolution": "Top runner, then lower blocked person",
-      "perfectMoves": 2,
+      "level": 5,
+      "purpose": "A blocked lane and an independent exit reward scanning.",
+      "teaches": "Solve the constrained lane without overlooking a free move.",
+      "intendedSolution": "person-2, person-1, person-0",
+      "perfectMoves": 3,
       "width": 4,
-      "height": 4,
+      "height": 3,
+      "people": [
+        { "x": 0, "y": 1, "direction": 1 },
+        { "x": 2, "y": 1, "direction": 1 },
+        { "x": 1, "y": 2, "direction": 0 }
+      ],
+      "walls": [],
+      "hazards": []
+    },
+    {
+      "level": 6,
+      "purpose": "Two short queues combine into a compact order puzzle.",
+      "teaches": "Resolve blockers lane by lane.",
+      "intendedSolution": "person-2, person-1, person-0, person-3",
+      "perfectMoves": 4,
+      "width": 4,
+      "height": 3,
+      "people": [
+        { "x": 0, "y": 1, "direction": 1 },
+        { "x": 1, "y": 1, "direction": 1 },
+        { "x": 3, "y": 1, "direction": 1 },
+        { "x": 2, "y": 2, "direction": 0 }
+      ],
+      "walls": [],
+      "hazards": []
+    },
+    {
+      "level": 7,
+      "purpose": "The first deliberate Panic Chain turn.",
+      "teaches": "A passing agent rotates a nearby blocked arrow clockwise.",
+      "intendedSolution": "person-1, person-0",
+      "perfectMoves": 2,
+      "width": 3,
+      "height": 3,
       "people": [
         { "x": 1, "y": 1, "direction": 1 },
         { "x": 0, "y": 2, "direction": 1 }
       ],
+      "walls": [{ "x": 2, "y": 1 }],
+      "hazards": []
+    },
+    {
+      "level": 8,
+      "purpose": "A two-step Panic Chain links wall and hazard blockers.",
+      "teaches": "Each successful route can prepare the next agent.",
+      "intendedSolution": "person-1, person-0, person-2",
+      "perfectMoves": 3,
+      "width": 4,
+      "height": 4,
+      "people": [
+        { "x": 1, "y": 1, "direction": 1 },
+        { "x": 0, "y": 2, "direction": 1 },
+        { "x": 2, "y": 0, "direction": 1 }
+      ],
+      "walls": [{ "x": 3, "y": 1 }],
+      "hazards": [{ "x": 3, "y": 0 }]
+    },
+    {
+      "level": 9,
+      "purpose": "A readable four-agent cascade.",
+      "teaches": "Follow the diagonal of newly opened routes.",
+      "intendedSolution": "person-1, person-0, person-2, person-3",
+      "perfectMoves": 4,
+      "width": 4,
+      "height": 4,
+      "people": [
+        { "x": 1, "y": 2, "direction": 1 },
+        { "x": 0, "y": 3, "direction": 1 },
+        { "x": 2, "y": 1, "direction": 1 },
+        { "x": 3, "y": 0, "direction": 0 }
+      ],
       "walls": [
+        { "x": 3, "y": 2 },
         { "x": 3, "y": 1 }
       ],
       "hazards": []
     },
     {
-      "level": 5,
-      "purpose": "Panic Chain as a deliberate setup move.",
-      "teaches": "Moving beside a blocked person rotates them into a safe exit direction.",
-      "intendedSolution": "Upper runner, then center person",
-      "perfectMoves": 2,
+      "level": 10,
+      "purpose": "A complete five-agent Panic Chain.",
+      "teaches": "Commit to a long clockwise cascade.",
+      "intendedSolution": "person-1, person-4, person-0, person-2, person-3",
+      "perfectMoves": 5,
       "width": 5,
       "height": 5,
       "people": [
+        { "x": 1, "y": 3, "direction": 1 },
+        { "x": 0, "y": 4, "direction": 1 },
         { "x": 2, "y": 2, "direction": 1 },
-        { "x": 0, "y": 3, "direction": 1 }
+        { "x": 3, "y": 1, "direction": 1 },
+        { "x": 4, "y": 0, "direction": 0 }
       ],
       "walls": [
-        { "x": 4, "y": 2 }
+        { "x": 4, "y": 3 },
+        { "x": 4, "y": 2 },
+        { "x": 4, "y": 1 }
       ],
       "hazards": []
     },
     {
-      "level": 6,
-      "purpose": "Readable one-step Panic Chain setup.",
-      "teaches": "Use one safe runner to rotate a blocked person into a clear exit path.",
-      "intendedSolution": "Upper runner, then center person, then lower-right person",
+      "level": 11,
+      "purpose": "A hazard closes the obvious route.",
+      "teaches": "Hazards block movement exactly like solid obstacles.",
+      "intendedSolution": "person-1, person-0, person-2",
       "perfectMoves": 3,
-      "width": 5,
-      "height": 5,
+      "width": 4,
+      "height": 4,
       "people": [
-        { "x": 2, "y": 2, "direction": 1 },
-        { "x": 0, "y": 3, "direction": 1 },
-        { "x": 4, "y": 1, "direction": 3 }
+        { "x": 1, "y": 1, "direction": 1 },
+        { "x": 0, "y": 2, "direction": 1 },
+        { "x": 3, "y": 3, "direction": 1 }
+      ],
+      "walls": [{ "x": 0, "y": 0 }],
+      "hazards": [
+        { "x": 3, "y": 1 },
+        { "x": 2, "y": 3 }
+      ]
+    },
+    {
+      "level": 12,
+      "purpose": "Two obstacle types frame a short setup.",
+      "teaches": "Read the whole lane before tapping.",
+      "intendedSolution": "person-1, person-0, person-2",
+      "perfectMoves": 3,
+      "width": 4,
+      "height": 4,
+      "people": [
+        { "x": 2, "y": 2, "direction": 3 },
+        { "x": 3, "y": 1, "direction": 3 },
+        { "x": 0, "y": 3, "direction": 3 }
       ],
       "walls": [
-        { "x": 4, "y": 2 }
+        { "x": 0, "y": 2 },
+        { "x": 1, "y": 0 }
+      ],
+      "hazards": [{ "x": 1, "y": 3 }]
+    },
+    {
+      "level": 13,
+      "purpose": "A wall corridor hides the next clockwise turn.",
+      "teaches": "Plan several exits across a rectangular board.",
+      "intendedSolution": "person-1, person-0, person-2, person-3",
+      "perfectMoves": 4,
+      "width": 5,
+      "height": 4,
+      "people": [
+        { "x": 1, "y": 2, "direction": 1 },
+        { "x": 0, "y": 3, "direction": 1 },
+        { "x": 2, "y": 1, "direction": 1 },
+        { "x": 4, "y": 0, "direction": 1 }
+      ],
+      "walls": [
+        { "x": 4, "y": 2 },
+        { "x": 3, "y": 1 },
+        { "x": 0, "y": 0 }
       ],
       "hazards": []
     },
     {
-      "level": 7,
-      "purpose": "First required Panic Chain cascade.",
-      "teaches": "One rotated person can leave and rotate the next blocked person.",
-      "intendedSolution": "Top runner, center person, lower-right person",
-      "perfectMoves": 3,
+      "level": 14,
+      "purpose": "Parallel constraints create a fair planning puzzle.",
+      "teaches": "A free exit may be useful before the main chain.",
+      "intendedSolution": "person-1, person-0, person-2, person-3, person-4",
+      "perfectMoves": 5,
       "width": 5,
       "height": 5,
       "people": [
+        { "x": 1, "y": 3, "direction": 1 },
+        { "x": 0, "y": 4, "direction": 1 },
         { "x": 2, "y": 2, "direction": 1 },
-        { "x": 0, "y": 3, "direction": 1 },
-        { "x": 3, "y": 1, "direction": 1 }
+        { "x": 3, "y": 1, "direction": 1 },
+        { "x": 0, "y": 0, "direction": 3 }
       ],
       "walls": [
-        { "x": 4, "y": 2 }
+        { "x": 4, "y": 3 },
+        { "x": 4, "y": 2 },
+        { "x": 4, "y": 1 },
+        { "x": 0, "y": 1 }
+      ],
+      "hazards": [{ "x": 0, "y": 2 }]
+    },
+    {
+      "level": 15,
+      "purpose": "Mixed obstacles demand a five-move plan.",
+      "teaches": "Separate harmless decoration from real route blockers.",
+      "intendedSolution": "person-1, person-0, person-2, person-3, person-4",
+      "perfectMoves": 5,
+      "width": 5,
+      "height": 5,
+      "people": [
+        { "x": 1, "y": 3, "direction": 1 },
+        { "x": 0, "y": 4, "direction": 1 },
+        { "x": 2, "y": 2, "direction": 1 },
+        { "x": 3, "y": 1, "direction": 1 },
+        { "x": 4, "y": 0, "direction": 0 }
+      ],
+      "walls": [
+        { "x": 4, "y": 3 },
+        { "x": 4, "y": 1 },
+        { "x": 0, "y": 0 },
+        { "x": 0, "y": 2 }
+      ],
+      "hazards": [
+        { "x": 4, "y": 2 },
+        { "x": 0, "y": 1 }
+      ]
+    },
+    {
+      "level": 16,
+      "purpose": "A dense mixed board opens the final chapter.",
+      "teaches": "Track a chain through a visually busy composition.",
+      "intendedSolution": "person-1, person-0, person-2, person-3, person-4",
+      "perfectMoves": 5,
+      "width": 5,
+      "height": 5,
+      "people": [
+        { "x": 1, "y": 3, "direction": 1 },
+        { "x": 0, "y": 4, "direction": 1 },
+        { "x": 2, "y": 2, "direction": 1 },
+        { "x": 3, "y": 1, "direction": 1 },
+        { "x": 4, "y": 0, "direction": 0 }
+      ],
+      "walls": [
+        { "x": 4, "y": 3 },
+        { "x": 4, "y": 2 },
+        { "x": 0, "y": 0 },
+        { "x": 0, "y": 1 },
+        { "x": 0, "y": 2 }
       ],
       "hazards": [
         { "x": 4, "y": 1 }
       ]
     },
     {
-      "level": 8,
-      "purpose": "Four-person Panic Chain cascade.",
-      "teaches": "Read the chain from the only free runner through each newly rotated person.",
-      "intendedSolution": "Top runner, upper-center person, middle-right person, lower-right person",
-      "perfectMoves": 4,
+      "level": 17,
+      "purpose": "Two readable lanes intersect in a dense board.",
+      "teaches": "Choose between a safe edge exit and the active chain.",
+      "intendedSolution": "person-1, person-5, person-0, person-2, person-3, person-4",
+      "perfectMoves": 6,
       "width": 5,
       "height": 5,
       "people": [
-        { "x": 2, "y": 3, "direction": 1 },
+        { "x": 1, "y": 3, "direction": 1 },
         { "x": 0, "y": 4, "direction": 1 },
-        { "x": 3, "y": 2, "direction": 1 },
-        { "x": 4, "y": 1, "direction": 0 }
+        { "x": 2, "y": 2, "direction": 1 },
+        { "x": 3, "y": 1, "direction": 1 },
+        { "x": 4, "y": 0, "direction": 0 },
+        { "x": 0, "y": 0, "direction": 3 }
       ],
       "walls": [
-        { "x": 4, "y": 3 }
+        { "x": 4, "y": 3 },
+        { "x": 4, "y": 2 },
+        { "x": 0, "y": 1 },
+        { "x": 0, "y": 2 }
       ],
-      "hazards": [
-        { "x": 4, "y": 2 }
-      ]
+      "hazards": [{ "x": 4, "y": 1 }]
     },
     {
-      "level": 9,
-      "purpose": "Long readable Panic Chain.",
-      "teaches": "Each evacuation can prepare exactly one next target in a longer board.",
-      "intendedSolution": "Top runner, upper-center person, center-right person, lower-right person, far-right person",
-      "perfectMoves": 5,
+      "level": 18,
+      "purpose": "A six-agent cascade with compact obstacle clusters.",
+      "teaches": "Preserve the intended rotation order under pressure.",
+      "intendedSolution": "person-1, person-0, person-2, person-3, person-4, person-5",
+      "perfectMoves": 6,
+      "width": 6,
+      "height": 5,
+      "people": [
+        { "x": 1, "y": 3, "direction": 1 },
+        { "x": 0, "y": 4, "direction": 1 },
+        { "x": 2, "y": 2, "direction": 1 },
+        { "x": 3, "y": 1, "direction": 1 },
+        { "x": 4, "y": 0, "direction": 0 },
+        { "x": 0, "y": 2, "direction": 3 }
+      ],
+      "walls": [
+        { "x": 5, "y": 3 },
+        { "x": 5, "y": 2 },
+        { "x": 5, "y": 1 },
+        { "x": 0, "y": 0 },
+        { "x": 0, "y": 1 }
+      ],
+      "hazards": [{ "x": 4, "y": 1 }]
+    },
+    {
+      "level": 19,
+      "purpose": "A dense seven-agent board rewards route triage.",
+      "teaches": "Identify which free-looking moves preserve the chain.",
+      "intendedSolution": "person-1, person-5, person-6, person-0, person-2, person-3, person-4",
+      "perfectMoves": 7,
+      "width": 6,
+      "height": 5,
+      "people": [
+        { "x": 1, "y": 3, "direction": 1 },
+        { "x": 0, "y": 4, "direction": 1 },
+        { "x": 2, "y": 2, "direction": 1 },
+        { "x": 3, "y": 1, "direction": 1 },
+        { "x": 4, "y": 0, "direction": 0 },
+        { "x": 0, "y": 2, "direction": 3 },
+        { "x": 0, "y": 0, "direction": 3 }
+      ],
+      "walls": [
+        { "x": 5, "y": 3 },
+        { "x": 5, "y": 2 },
+        { "x": 5, "y": 1 },
+        { "x": 0, "y": 1 }
+      ],
+      "hazards": [{ "x": 4, "y": 1 }]
+    },
+    {
+      "level": 20,
+      "purpose": "The finale combines a long chain with two edge decisions.",
+      "teaches": "Solve a dense mixed board with a complete mental plan.",
+      "intendedSolution": "person-1, person-6, person-7, person-0, person-2, person-3, person-4, person-5",
+      "perfectMoves": 8,
       "width": 6,
       "height": 6,
       "people": [
-        { "x": 2, "y": 4, "direction": 1 },
+        { "x": 1, "y": 4, "direction": 1 },
         { "x": 0, "y": 5, "direction": 1 },
-        { "x": 3, "y": 3, "direction": 1 },
-        { "x": 4, "y": 2, "direction": 0 },
-        { "x": 5, "y": 1, "direction": 0 }
+        { "x": 2, "y": 3, "direction": 1 },
+        { "x": 3, "y": 2, "direction": 1 },
+        { "x": 4, "y": 1, "direction": 1 },
+        { "x": 5, "y": 0, "direction": 0 },
+        { "x": 0, "y": 4, "direction": 3 },
+        { "x": 0, "y": 0, "direction": 3 }
       ],
       "walls": [
         { "x": 5, "y": 4 },
-        { "x": 4, "y": 4 }
-      ],
-      "hazards": [
-        { "x": 5, "y": 3 }
-      ]
-    },
-    {
-      "level": 10,
-      "purpose": "Final MVP Panic Chain proof.",
-      "teaches": "Combine two setup rotations with a longer panic cascade.",
-      "intendedSolution": "Top setup runner, vertical setup runner, central person, lower-right person, bottom-right person, far-right person",
-      "perfectMoves": 6,
-      "width": 6,
-      "height": 6,
-      "people": [
-        { "x": 2, "y": 3, "direction": 0 },
-        { "x": 0, "y": 4, "direction": 1 },
-        { "x": 1, "y": 0, "direction": 0 },
-        { "x": 3, "y": 1, "direction": 1 },
-        { "x": 4, "y": 0, "direction": 0 },
-        { "x": 5, "y": 1, "direction": 0 }
-      ],
-      "walls": [
-        { "x": 2, "y": 5 },
         { "x": 5, "y": 3 },
-        { "x": 4, "y": 3 }
+        { "x": 5, "y": 2 },
+        { "x": 0, "y": 1 },
+        { "x": 0, "y": 2 },
+        { "x": 0, "y": 3 }
       ],
-      "hazards": []
+      "hazards": [{ "x": 5, "y": 1 }]
     }
   ]
 }
-

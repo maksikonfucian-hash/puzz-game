@@ -1,5 +1,6 @@
 import levelsSource from '../src/data/levels.json';
 import { parseLevels, type LevelData } from '../src/game/engine';
+import { analyzeLevel } from '../src/game/levelAnalysis';
 import { solveLevel } from '../src/game/solver';
 
 declare const process: { exitCode?: number };
@@ -25,6 +26,7 @@ const warnings: string[] = [];
 if (rawLevels.length === 0) errors.push('levels.json must contain a non-empty levels array.');
 
 const seenLevelNumbers = new Set<number>();
+const seenLevelStates = new Map<string, number>();
 rawLevels.forEach((level, index) => validateRawLevel(level, index));
 
 const parsedLevels = parseLevels(levelsSource);
@@ -40,7 +42,7 @@ if (errors.length === 0) {
     } else if (!result.solvable || result.minimumMoves === null) {
       errors.push(`Level ${level.level}: unsolvable.`);
     } else if (result.minimumMoves !== level.perfectMoves) {
-      warnings.push(
+      errors.push(
         `Level ${level.level}: minimum ${result.minimumMoves} differs from configured perfect ${level.perfectMoves}.`,
       );
     }
@@ -49,8 +51,9 @@ if (errors.length === 0) {
 
 for (const { level, result } of results) {
   if (result.solvable) {
+    const metrics = analyzeLevel(level, result);
     console.log(
-      `Level ${level.level}: solvable, minimum ${result.minimumMoves}, configured perfect ${level.perfectMoves}, visited ${result.visitedStates}, solution ${result.solution.join(' -> ')}`,
+      `Level ${level.level}: area ${metrics.boardArea}, occupied ${metrics.occupiedCells}, density ${metrics.densityPercentage.toFixed(1)}%, minimum ${result.minimumMoves}, branching ${metrics.branchingFactor.toFixed(2)}, difficulty ${metrics.estimatedDifficulty} (${metrics.difficultyScore.toFixed(1)}), visited ${result.visitedStates}, solution ${result.solution.join(' -> ')}`,
     );
   } else {
     console.log(
@@ -118,6 +121,27 @@ function validateRawLevel(level: RawLevel, index: number) {
   rejectOverlap(personCells, wallCells, `${label}: wall overlaps an agent`);
   rejectOverlap(personCells, hazardCells, `${label}: hazard overlaps an agent`);
   rejectOverlap(wallCells, hazardCells, `${label}: wall overlaps a hazard`);
+
+  if (
+    Number.isInteger(width) &&
+    Number.isInteger(height) &&
+    people.length > 0
+  ) {
+    const signature = [
+      `${width}x${height}`,
+      `p:${serializeRawPeople(people)}`,
+      `w:${[...wallCells].sort().join('|')}`,
+      `h:${[...hazardCells].sort().join('|')}`,
+    ].join(';');
+    const duplicateLevel = seenLevelStates.get(signature);
+    if (duplicateLevel !== undefined) {
+      errors.push(
+        `${label}: duplicates the complete initial state of level ${duplicateLevel}.`,
+      );
+    } else if (Number.isInteger(levelNumber)) {
+      seenLevelStates.set(signature, levelNumber);
+    }
+  }
 }
 
 function validateCells(
@@ -165,4 +189,14 @@ function arrayValue<T>(value: unknown, label: string): T[] {
 
 function numberValue(value: unknown): number {
   return Number(value);
+}
+
+function serializeRawPeople(people: RawPerson[]): string {
+  return people
+    .map(
+      (person) =>
+        `${numberValue(person.x)}:${numberValue(person.y)}:${numberValue(person.direction)}`,
+    )
+    .sort()
+    .join('|');
 }

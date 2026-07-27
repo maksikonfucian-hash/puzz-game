@@ -20,6 +20,7 @@ import {
   type ProductionIconName,
   SuccessBadge,
 } from '../art/ProductionArt';
+import { WorldBackdrop } from '../art/WorldBackdrop';
 import {
   createGameState,
   tryMove,
@@ -48,6 +49,7 @@ import {
   touchTargets,
   typography,
 } from '../../theme/gameTheme';
+import { chapterForLevel } from '../../theme/chapterTheme';
 import type { RotationTransition } from './AgentToken';
 import {
   GameBoard,
@@ -356,23 +358,39 @@ export function GameScreen({
       : Math.min(savedBestMoves ?? winMoveCount, winMoveCount);
 
   const showsObjective = level.level <= 3 || tutorial !== null;
+  const chapter = chapterForLevel(level.level);
 
   return (
     <LinearGradient
-      colors={[colors.canvasWarm, colors.canvasCool]}
+      colors={[chapter.canvasTop, chapter.canvasBottom]}
       style={styles.screen}
     >
+      <WorldBackdrop chapter={chapter} compact />
       <GameHeader
         level={level.level}
         moves={moves}
         onHome={handleHome}
         onRestart={handleRestart}
       />
-      {showsObjective && (
-        <Text style={styles.objective} numberOfLines={1}>
-          Tap a clear arrow
+      <View style={styles.contextRow}>
+        <View
+          style={[
+            styles.contextDot,
+            { backgroundColor: chapter.accent },
+          ]}
+        />
+        <Text
+          style={[
+            styles.objective,
+            !showsObjective && { color: chapter.accent },
+          ]}
+          numberOfLines={1}
+        >
+          {showsObjective
+            ? 'Tap a clear arrow'
+            : `${chapter.title} · ${chapter.tagline}`}
         </Text>
-      )}
+      </View>
 
       <View style={styles.boardArea}>
         <GameBoard
@@ -728,13 +746,24 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.inkMuted,
   },
+  contextRow: {
+    minHeight: 28,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.xxs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+  },
+  contextDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
   objective: {
     ...typography.caption,
     color: colors.inkMuted,
     textAlign: 'center',
-    maxHeight: 28,
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.xxs,
   },
   boardArea: {
     flexGrow: 0,

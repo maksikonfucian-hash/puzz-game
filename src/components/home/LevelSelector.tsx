@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 
 import { ProductionIcon } from '../art/ProductionArt';
+import { chapterForLevel } from '../../theme/chapterTheme';
 import {
   colors,
   opacity,
@@ -19,18 +20,26 @@ import {
 export function LevelSelector({
   levelCount,
   highestUnlocked,
+  currentLevel,
   bestMoves,
   onSelectLevel,
 }: {
   levelCount: number;
   highestUnlocked: number;
+  currentLevel: number;
   bestMoves: Record<string, number>;
   onSelectLevel: (levelNumber: number) => void;
 }) {
+  const currentChapter = chapterForLevel(currentLevel);
   return (
     <View>
       <View style={styles.headingRow}>
-        <Text style={styles.heading}>Levels</Text>
+        <View>
+          <Text style={styles.heading}>Journey</Text>
+          <Text style={[styles.chapterLabel, { color: currentChapter.accent }]}>
+            {currentChapter.title} · {currentChapter.tagline}
+          </Text>
+        </View>
         <Text style={styles.progress}>
           {Object.keys(bestMoves).length} of {levelCount}
         </Text>
@@ -45,6 +54,8 @@ export function LevelSelector({
           const unlocked = levelNumber <= highestUnlocked;
           const best = bestMoves[String(levelNumber)];
           const completed = best !== undefined;
+          const active = levelNumber === currentLevel;
+          const chapter = chapterForLevel(levelNumber);
           return (
             <Pressable
               key={levelNumber}
@@ -60,11 +71,26 @@ export function LevelSelector({
               onPress={() => onSelectLevel(levelNumber)}
               style={({ pressed }) => [
                 styles.level,
+                { borderColor: chapter.boardEdge },
                 completed && styles.levelCompleted,
+                active && [
+                  styles.levelActive,
+                  { borderColor: chapter.accent },
+                ],
                 !unlocked && styles.levelLocked,
                 pressed && styles.levelPressed,
               ]}
             >
+              <View
+                style={[
+                  styles.levelAccent,
+                  {
+                    backgroundColor: unlocked
+                      ? chapter.accent
+                      : colors.boardEdge,
+                  },
+                ]}
+              />
               <View style={styles.levelStatus}>
                 {completed ? (
                   <View style={styles.checkDot}>
@@ -115,6 +141,10 @@ const styles = StyleSheet.create({
     ...typography.title,
     color: colors.ink,
   },
+  chapterLabel: {
+    ...typography.caption,
+    marginTop: 1,
+  },
   progress: {
     ...typography.body,
     color: colors.inkMuted,
@@ -133,6 +163,7 @@ const styles = StyleSheet.create({
     borderColor: colors.boardEdge,
     backgroundColor: colors.surface,
     justifyContent: 'flex-end',
+    overflow: 'hidden',
   },
   levelCompleted: {
     borderColor: colors.success,
@@ -140,6 +171,17 @@ const styles = StyleSheet.create({
   levelLocked: {
     backgroundColor: colors.surfaceMuted,
     opacity: opacity.muted,
+  },
+  levelActive: {
+    borderWidth: 2,
+    backgroundColor: colors.surfaceRaised,
+  },
+  levelAccent: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 5,
   },
   levelPressed: {
     opacity: opacity.pressed,

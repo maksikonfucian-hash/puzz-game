@@ -13,8 +13,13 @@ import {
   ProductionIcon,
   WallArtwork,
 } from '../art/ProductionArt';
+import { WorldBackdrop } from '../art/WorldBackdrop';
 import { AgentTokenFace } from '../game/AgentToken';
 import type { Direction } from '../../game/engine';
+import {
+  chapterForLevel,
+  chapterProgress,
+} from '../../theme/chapterTheme';
 import {
   colors,
   opacity,
@@ -58,12 +63,15 @@ export function HomeScreen({
   const completed = Object.keys(progress.bestMoves).length;
   const continueLevel = Math.max(progress.currentLevel, progress.highestUnlocked);
   const hasProgress = completed > 0 || progress.highestUnlocked > 1;
+  const chapter = chapterForLevel(continueLevel);
+  const routeProgress = chapterProgress(continueLevel);
 
   return (
     <LinearGradient
-      colors={[colors.canvasWarm, colors.canvasCool]}
+      colors={[chapter.canvasTop, chapter.canvasBottom]}
       style={styles.screen}
     >
+      <WorldBackdrop chapter={chapter} />
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -91,11 +99,43 @@ export function HomeScreen({
 
         <View
           accessibilityLabel="Gameplay preview"
-          style={[styles.preview, shadows.soft]}
+          style={[
+            styles.preview,
+            shadows.soft,
+            {
+              backgroundColor: chapter.board,
+              borderColor: chapter.boardEdge,
+            },
+          ]}
         >
+          <View style={styles.previewHeading}>
+            <View
+              style={[
+                styles.chapterBadge,
+                { backgroundColor: chapter.accentSoft },
+              ]}
+            >
+              <View
+                style={[
+                  styles.chapterBadgeDot,
+                  { backgroundColor: chapter.accent },
+                ]}
+              />
+              <Text style={[styles.chapterBadgeText, { color: chapter.accent }]}>
+                Chapter {chapter.number}
+              </Text>
+            </View>
+            <Text style={styles.previewLevel}>LEVEL {continueLevel}</Text>
+          </View>
           <View style={styles.previewGrid}>
             {Array.from({ length: 12 }, (_, index) => (
-              <View key={index} style={styles.previewCell} />
+              <View
+                key={index}
+                style={[
+                  styles.previewCell,
+                  { borderColor: chapter.grid },
+                ]}
+              />
             ))}
           </View>
           {([
@@ -119,14 +159,29 @@ export function HomeScreen({
 
         <View style={styles.continueMeta}>
           <View>
-            <Text style={styles.eyebrow}>
-              {hasProgress ? `Level ${continueLevel}` : 'Ready'}
+            <Text style={[styles.eyebrow, { color: chapter.accent }]}>
+              {chapter.title}
             </Text>
             <Text style={styles.continueTitle}>
               {hasProgress ? 'Continue puzzle' : 'Start playing'}
             </Text>
           </View>
-          <Text style={styles.completed}>{completed}/{levelCount}</Text>
+          <View style={styles.routeCount}>
+            <Text style={styles.completed}>{completed}/{levelCount}</Text>
+            <Text style={styles.completedLabel}>SOLVED</Text>
+          </View>
+        </View>
+
+        <View style={styles.routeProgress}>
+          <View
+            style={[
+              styles.routeProgressFill,
+              {
+                width: `${routeProgress * 100}%`,
+                backgroundColor: chapter.accent,
+              },
+            ]}
+          />
         </View>
 
         <Pressable
@@ -157,6 +212,7 @@ export function HomeScreen({
           <LevelSelector
             levelCount={levelCount}
             highestUnlocked={progress.highestUnlocked}
+            currentLevel={continueLevel}
             bestMoves={progress.bestMoves}
             onSelectLevel={onSelectLevel}
           />
@@ -256,17 +312,49 @@ const styles = StyleSheet.create({
     borderColor: colors.boardEdge,
     overflow: 'hidden',
   },
+  previewHeading: {
+    position: 'absolute',
+    top: spacing.sm,
+    left: spacing.sm,
+    right: spacing.sm,
+    zIndex: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  chapterBadge: {
+    minHeight: 30,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.pill,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  chapterBadgeDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  chapterBadgeText: {
+    ...typography.caption,
+    fontWeight: '800',
+  },
+  previewLevel: {
+    ...typography.label,
+    color: colors.inkMuted,
+  },
   previewGrid: {
     ...StyleSheet.absoluteFillObject,
     flexDirection: 'row',
     flexWrap: 'wrap',
-    padding: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingTop: 48,
+    paddingBottom: spacing.sm,
   },
   previewCell: {
     width: '25%',
     height: '33.333%',
     borderWidth: 0.65,
-    borderColor: colors.gridLine,
   },
   previewToken: {
     position: 'absolute',
@@ -314,8 +402,28 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   completed: {
-    ...typography.body,
+    ...typography.heading,
+    color: colors.ink,
+  },
+  routeCount: {
+    alignItems: 'flex-end',
+  },
+  completedLabel: {
+    ...typography.label,
     color: colors.inkMuted,
+    fontSize: 9,
+    lineHeight: 12,
+  },
+  routeProgress: {
+    height: 5,
+    marginBottom: spacing.sm,
+    borderRadius: radii.pill,
+    backgroundColor: 'rgba(116, 128, 150, 0.16)',
+    overflow: 'hidden',
+  },
+  routeProgressFill: {
+    height: '100%',
+    borderRadius: radii.pill,
   },
   primaryButton: {
     minHeight: 60,

@@ -7,14 +7,13 @@ import React, {
   useState,
 } from 'react';
 import {
-  Modal,
-  Pressable,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from 'react-native';
 
+import { ToyBackground } from '../../art/ToyBackground';
 import {
   createGameState,
   tryMove,
@@ -33,14 +32,25 @@ import {
   touchTargets,
   typography,
 } from '../../theme/gameTheme';
+import {
+  hapticBlocked,
+  hapticEvacuation,
+  hapticTap,
+  hapticVictory,
+} from '../../utils/haptics';
 import type { RotationTransition } from './AgentToken';
+import { BottomActionDock } from './BottomActionDock';
 import {
   GameBoard,
   type ActiveMove,
   type BlockedFeedback,
 } from './GameBoard';
-
-type TutorialKind = 'tap' | 'blocked' | 'panic';
+import { GameHeader } from './GameHeader';
+import {
+  TutorialBubble,
+  type TutorialKind,
+} from './TutorialBubble';
+import { WinOverlay } from './WinOverlay';
 
 type GameScreenProps = {
   level: LevelData;
@@ -158,11 +168,13 @@ export function GameScreen({
   const handlePersonPress = useCallback(
     (person: Person) => {
       if (activeMoveRef.current || winMoveCount !== null) return;
+      hapticTap();
       const sessionId = gameSessionRef.current;
       const outcome = tryMove(game, person.id);
       if (!outcome) return;
 
       if (outcome.kind === 'blocked') {
+        hapticBlocked();
         feedbackSequenceRef.current += 1;
         const feedback: BlockedFeedback = {
           agentId: person.id,
@@ -224,6 +236,7 @@ export function GameScreen({
       const committedMoveCount = pending.committedMoveCount;
       const won = pending.outcome.state.people.length === 0;
 
+      hapticEvacuation();
       activeMoveRef.current = null;
       setGame(pending.outcome.state);
       setMoves(committedMoveCount);
@@ -244,7 +257,10 @@ export function GameScreen({
         scheduleGuarded(
           sessionId,
           rotationWindow + durations.winDelay,
-          () => setWinMoveCount(committedMoveCount),
+          () => {
+            hapticVictory();
+            setWinMoveCount(committedMoveCount);
+          },
         );
       }
     },
@@ -273,6 +289,7 @@ export function GameScreen({
       return;
     }
     const sessionId = gameSessionRef.current;
+    hapticTap();
     const selected = hintCandidates[hintCursorRef.current % hintCandidates.length];
     hintCursorRef.current = (hintCursorRef.current + 1) % hintCandidates.length;
     setHintAgentId(selected.id);
@@ -298,7 +315,7 @@ export function GameScreen({
   }, [invalidateSession, level.level, onNext]);
 
   const maxBoardWidth = Math.max(280, width - spacing.xl);
-  const maxBoardHeight = Math.max(260, height - 248);
+  const maxBoardHeight = Math.max(260, height - 218);
   const tutorialAgentId =
     tutorial === 'tap'
       ? hintCandidates[0]?.id ?? null
@@ -312,73 +329,61 @@ export function GameScreen({
 
   return (
     <View style={styles.screen}>
+      <ToyBackground />
       <GameHeader
         level={level.level}
         moves={moves}
         onHome={handleHome}
         onRestart={handleRestart}
       />
-      <Text style={styles.objective} numberOfLines={1}>
-        Evacuate everyone
-      </Text>
-
-      <View style={styles.boardArea}>
-        <GameBoard
-          game={game}
-          maxWidth={maxBoardWidth}
-          maxHeight={maxBoardHeight}
-          activeMove={activeMove}
-          blockedFeedback={blockedFeedback}
-          hintAgentId={hintAgentId}
-          tutorialAgentId={tutorialAgentId}
-          rotationTransitions={rotationTransitions}
-          inputLocked={activeMove !== null || winMoveCount !== null}
-          onPersonPress={handlePersonPress}
-          onLaunchComplete={handleLaunchComplete}
-          onRotationComplete={handleRotationComplete}
-        />
-        {blockedFeedback && (
-          <View style={styles.feedbackPill}>
-            <Ionicons name="alert-circle" size={18} color={colors.danger} />
-            <Text style={styles.feedbackText} numberOfLines={1}>
-              {blockedMessage(blockedFeedback.blocker)}
-            </Text>
-          </View>
-        )}
-      </View>
-
-      <View style={styles.controls}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Hint"
-          accessibilityHint="Highlights one agent with a clear path"
-          disabled={
-            activeMove !== null || winMoveCount !== null || hintCandidates.length === 0
-          }
-          onPress={handleHint}
-          style={({ pressed }) => [
-            styles.hintButton,
-            pressed && styles.buttonPressed,
-            (activeMove !== null ||
-              winMoveCount !== null ||
-              hintCandidates.length === 0) &&
-              styles.buttonDisabled,
-          ]}
-        >
-          <Ionicons name="bulb-outline" size={21} color={colors.primary} />
-          <Text style={styles.hintButtonText}>Hint</Text>
-        </Pressable>
-        <Text style={styles.controlCaption} numberOfLines={1}>
-          Follow each arrow to a clear edge
+      <View style={styles.objectiveWrap}>
+        <View style={styles.objectiveDot} />
+        <Text style={styles.objective} numberOfLines={1}>
+          Evacuate everyone
         </Text>
       </View>
 
-      {tutorial && (
-        <TutorialCard
-          kind={tutorial}
-          onDismiss={() => finishTutorial(tutorial)}
+      <View style={styles.playArea}>
+        <View style={styles.boardArea}>
+          <GameBoard
+            game={game}
+            maxWidth={maxBoardWidth}
+            maxHeight={maxBoardHeight}
+            activeMove={activeMove}
+            blockedFeedback={blockedFeedback}
+            hintAgentId={hintAgentId}
+            tutorialAgentId={tutorialAgentId}
+            rotationTransitions={rotationTransitions}
+            inputLocked={activeMove !== null || winMoveCount !== null}
+            onPersonPress={handlePersonPress}
+            onLaunchComplete={handleLaunchComplete}
+            onRotationComplete={handleRotationComplete}
+          />
+          {blockedFeedback && (
+            <View style={styles.feedbackPill}>
+              <Ionicons name="alert-circle" size={18} color={colors.danger} />
+              <Text style={styles.feedbackText} numberOfLines={1}>
+                {blockedMessage(blockedFeedback.blocker)}
+              </Text>
+            </View>
+          )}
+        </View>
+
+        <BottomActionDock
+          disabled={
+            activeMove !== null ||
+            winMoveCount !== null ||
+            hintCandidates.length === 0
+          }
+          onHint={handleHint}
         />
-      )}
+        {tutorial && (
+          <TutorialBubble
+            kind={tutorial}
+            onDismiss={() => finishTutorial(tutorial)}
+          />
+        )}
+      </View>
 
       {winMoveCount !== null && (
         <WinOverlay
@@ -391,185 +396,6 @@ export function GameScreen({
         />
       )}
     </View>
-  );
-}
-
-function GameHeader({
-  level,
-  moves,
-  onHome,
-  onRestart,
-}: {
-  level: number;
-  moves: number;
-  onHome: () => void;
-  onRestart: () => void;
-}) {
-  return (
-    <View style={styles.header}>
-      <IconButton
-        icon="home-outline"
-        label="Home"
-        onPress={onHome}
-      />
-      <Text style={styles.levelTitle} numberOfLines={1}>
-        Level {level}
-      </Text>
-      <View style={styles.headerActions}>
-        <View accessibilityLabel={`${moves} moves`} style={styles.movesPill}>
-          <Text style={styles.movesValue}>{moves}</Text>
-          <Text style={styles.movesLabel}>moves</Text>
-        </View>
-        <IconButton
-          icon="refresh"
-          label="Restart level"
-          onPress={onRestart}
-        />
-      </View>
-    </View>
-  );
-}
-
-function IconButton({
-  icon,
-  label,
-  onPress,
-}: {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.iconButton,
-        pressed && styles.buttonPressed,
-      ]}
-    >
-      <Ionicons name={icon} size={23} color={colors.textPrimary} />
-    </Pressable>
-  );
-}
-
-function TutorialCard({
-  kind,
-  onDismiss,
-}: {
-  kind: TutorialKind;
-  onDismiss: () => void;
-}) {
-  const copy: Record<TutorialKind, string> = {
-    tap: 'Tap the glowing agent.',
-    blocked: 'The path must be clear.',
-    panic: 'A passing agent can turn a nearby arrow.',
-  };
-  return (
-    <View style={[styles.tutorialCard, shadows.soft]}>
-      <Ionicons name="sparkles" size={19} color={colors.primary} />
-      <Text style={styles.tutorialText} numberOfLines={2}>
-        {copy[kind]}
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Close tutorial"
-        onPress={onDismiss}
-        style={styles.tutorialClose}
-      >
-        <Ionicons name="close" size={21} color={colors.textSecondary} />
-      </Pressable>
-    </View>
-  );
-}
-
-function WinOverlay({
-  moves,
-  perfectMoves,
-  bestMoves,
-  hasNext,
-  onNext,
-  onHome,
-}: {
-  moves: number;
-  perfectMoves: number;
-  bestMoves: number;
-  hasNext: boolean;
-  onNext: () => void;
-  onHome: () => void;
-}) {
-  return (
-    <Modal
-      animationType="fade"
-      onRequestClose={onHome}
-      statusBarTranslucent
-      transparent
-      visible
-    >
-      <View style={styles.winOverlay}>
-        <View style={[styles.winCard, shadows.raised]}>
-        <View style={styles.particles}>
-          {Array.from({ length: 6 }, (_, index) => (
-            <View
-              key={index}
-              style={[
-                styles.particle,
-                particlePositions[index],
-                {
-                  transform: [{ rotate: `${index * 24 - 54}deg` }],
-                  backgroundColor: index % 2 === 0 ? colors.success : colors.primary,
-                },
-              ]}
-            />
-          ))}
-        </View>
-        <View style={styles.successIcon}>
-          <Ionicons name="checkmark" size={32} color={colors.success} />
-        </View>
-        <Text style={styles.winTitle}>Level complete</Text>
-        <Text style={styles.winSummary}>
-          {moves} moves · best {bestMoves}
-        </Text>
-        <Text style={styles.perfectSummary}>
-          {moves <= perfectMoves
-            ? 'Perfect route!'
-            : `Perfect route: ${perfectMoves} moves`}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={hasNext ? 'Next level' : 'Home'}
-          onPress={hasNext ? onNext : onHome}
-          style={({ pressed }) => [
-            styles.primaryButton,
-            pressed && styles.primaryButtonPressed,
-          ]}
-        >
-          <Text style={styles.primaryButtonText}>
-            {hasNext ? 'Next level' : 'Home'}
-          </Text>
-          <Ionicons
-            name={hasNext ? 'arrow-forward' : 'home-outline'}
-            size={21}
-            color={colors.surface}
-          />
-        </Pressable>
-        {hasNext && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Home"
-            onPress={onHome}
-            style={({ pressed }) => [
-              styles.secondaryButton,
-              pressed && styles.buttonPressed,
-            ]}
-          >
-            <Text style={styles.secondaryButtonText}>Home</Text>
-          </Pressable>
-        )}
-        </View>
-      </View>
-    </Modal>
   );
 }
 
@@ -588,19 +414,26 @@ function blockedMessage(blocker: BlockedFeedback['blocker']): string {
   return 'A hazard blocks the path';
 }
 
-const particlePositions = [
-  { top: 22, left: 34 },
-  { top: 56, left: 23 },
-  { top: 24, right: 42 },
-  { top: 66, right: 24 },
-  { top: 134, left: 27 },
-  { top: 142, right: 31 },
-] as const;
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  objectiveWrap: {
+    height: 30,
+    alignSelf: 'center',
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.pill,
+    backgroundColor: 'rgba(255,255,255,0.52)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  objectiveDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.accent,
   },
   header: {
     minHeight: 66,
@@ -651,28 +484,29 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   objective: {
-    ...typography.body,
+    ...typography.label,
     color: colors.textSecondary,
     textAlign: 'center',
-    maxHeight: 40,
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.xs,
+  },
+  playArea: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: spacing.lg,
   },
   boardArea: {
-    flex: 1,
-    minHeight: 280,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingBottom: spacing.xs,
   },
   feedbackPill: {
     position: 'absolute',
-    bottom: spacing.xxs,
+    bottom: -18,
     maxWidth: '90%',
     minHeight: 36,
     paddingHorizontal: spacing.sm,
     borderRadius: radii.pill,
-    backgroundColor: colors.dangerSoft,
+    backgroundColor: 'rgba(255,221,227,0.94)',
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.84)',
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,

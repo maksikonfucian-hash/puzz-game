@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import React, { memo, useEffect, useMemo, useRef } from 'react';
 import {
   Animated,
@@ -9,6 +8,8 @@ import {
 } from 'react-native';
 
 import type { Direction, Person } from '../../game/engine';
+import { AgentArtwork } from '../../art/AgentArtwork';
+import { ArrowArtwork } from '../../art/ArrowArtwork';
 import {
   colors,
   durations,
@@ -46,16 +47,11 @@ type AgentTokenProps = {
   onRotationComplete: (personId: string, sessionId: number) => void;
 };
 
-const variants = [
-  { border: colors.primary, soft: colors.primarySoft, detail: colors.primary },
-  { border: colors.accent, soft: colors.accentSoft, detail: colors.accent },
-  { border: colors.success, soft: colors.successSoft, detail: colors.success },
-  { border: colors.warning, soft: colors.warningSoft, detail: colors.warning },
-] as const;
+const cosmeticVariantCount = 4;
 
 export function cosmeticVariantForId(personId: string): number {
   const match = personId.match(/(\d+)$/);
-  return Number(match?.[1] ?? 0) % variants.length;
+  return Number(match?.[1] ?? 0) % cosmeticVariantCount;
 }
 
 export function AgentTokenFace({
@@ -69,7 +65,6 @@ export function AgentTokenFace({
   variant: number;
   arrowRotation?: Animated.AnimatedInterpolation<string>;
 }) {
-  const palette = variants[variant % variants.length];
   const rotation = arrowRotation ?? `${direction * 90}deg`;
   return (
     <View
@@ -78,43 +73,23 @@ export function AgentTokenFace({
         {
           width: size,
           height: size,
-          borderRadius: size * 0.32,
-          borderColor: palette.border,
-          backgroundColor: colors.surfaceRaised,
+          borderRadius: size * 0.31,
         },
       ]}
     >
-      <View
+      <AgentArtwork size={size} variant={variant} />
+      <Animated.View
         style={[
-          styles.highlight,
+          styles.arrow,
           {
-            width: size * 0.66,
-            height: size * 0.24,
-            borderRadius: size,
-            backgroundColor: palette.soft,
-          },
-        ]}
-      />
-      <Animated.View style={[styles.arrow, { transform: [{ rotate: rotation }] }]}>
-        <Ionicons
-          name="arrow-up"
-          size={size * 0.48}
-          color={palette.border}
-        />
-      </Animated.View>
-      <View
-        style={[
-          styles.personMark,
-          {
-            width: size * 0.27,
-            height: size * 0.27,
-            borderRadius: size,
-            backgroundColor: palette.soft,
+            width: size * 0.55,
+            height: size * 0.55,
+            transform: [{ rotate: rotation }],
           },
         ]}
       >
-        <Ionicons name="person" size={size * 0.16} color={palette.detail} />
-      </View>
+        <ArrowArtwork size={size * 0.55} />
+      </Animated.View>
     </View>
   );
 }
@@ -134,13 +109,16 @@ function AgentTokenComponent({
   onLaunchComplete,
   onRotationComplete,
 }: AgentTokenProps) {
-  const tokenSize = cellSize * 0.74;
+  const tokenSize = cellSize * 0.82;
   const variant = useMemo(() => cosmeticVariantForId(person.id), [person.id]);
   const translateX = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(0)).current;
   const scale = useRef(new Animated.Value(1)).current;
+  const pressScale = useRef(new Animated.Value(1)).current;
+  const blockedScale = useRef(new Animated.Value(1)).current;
   const opacityValue = useRef(new Animated.Value(1)).current;
   const blockedX = useRef(new Animated.Value(0)).current;
+  const impactProgress = useRef(new Animated.Value(0)).current;
   const rotationProgress = useRef(new Animated.Value(0)).current;
   const haloProgress = useRef(new Animated.Value(0)).current;
   const launchAnimation = useRef<Animated.CompositeAnimation | null>(null);
@@ -151,17 +129,45 @@ function AgentTokenComponent({
     if (blockedSequence === undefined) return;
     blockedAnimation.current?.stop();
     blockedX.setValue(0);
-    const animation = Animated.sequence([
-      Animated.timing(blockedX, { toValue: -6, duration: 45, useNativeDriver: true }),
-      Animated.timing(blockedX, { toValue: 6, duration: 55, useNativeDriver: true }),
-      Animated.timing(blockedX, { toValue: -5, duration: 50, useNativeDriver: true }),
-      Animated.timing(blockedX, { toValue: 4, duration: 50, useNativeDriver: true }),
-      Animated.timing(blockedX, { toValue: 0, duration: 50, useNativeDriver: true }),
+    blockedScale.setValue(1);
+    impactProgress.setValue(0);
+    const animation = Animated.parallel([
+      Animated.sequence([
+        Animated.timing(blockedX, { toValue: -6, duration: 45, useNativeDriver: true }),
+        Animated.timing(blockedX, { toValue: 6, duration: 55, useNativeDriver: true }),
+        Animated.timing(blockedX, { toValue: -5, duration: 50, useNativeDriver: true }),
+        Animated.timing(blockedX, { toValue: 4, duration: 50, useNativeDriver: true }),
+        Animated.timing(blockedX, { toValue: 0, duration: 50, useNativeDriver: true }),
+      ]),
+      Animated.sequence([
+        Animated.timing(blockedScale, {
+          toValue: 0.9,
+          duration: 90,
+          useNativeDriver: true,
+        }),
+        Animated.spring(blockedScale, {
+          toValue: 1,
+          ...springs.token,
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.sequence([
+        Animated.timing(impactProgress, {
+          toValue: 1,
+          duration: 110,
+          useNativeDriver: true,
+        }),
+        Animated.timing(impactProgress, {
+          toValue: 0,
+          duration: 140,
+          useNativeDriver: true,
+        }),
+      ]),
     ]);
     blockedAnimation.current = animation;
     animation.start();
     return () => animation.stop();
-  }, [blockedSequence, blockedX]);
+  }, [blockedScale, blockedSequence, blockedX, impactProgress]);
 
   useEffect(() => {
     if (!launch) return;
@@ -170,14 +176,31 @@ function AgentTokenComponent({
     translateY.setValue(0);
     opacityValue.setValue(1);
     scale.setValue(1);
+    pressScale.setValue(1);
 
+    const anticipationX = -Math.sign(launch.translateX) * 7;
+    const anticipationY = -Math.sign(launch.translateY) * 7;
     const animation = Animated.sequence([
-      Animated.timing(scale, {
-        toValue: 0.9,
-        duration: durations.press,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }),
+      Animated.parallel([
+        Animated.timing(scale, {
+          toValue: 0.92,
+          duration: durations.press,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(translateX, {
+          toValue: anticipationX,
+          duration: durations.press,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(translateY, {
+          toValue: anticipationY,
+          duration: durations.press,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
       Animated.parallel([
         Animated.timing(translateX, {
           toValue: launch.translateX,
@@ -222,6 +245,7 @@ function AgentTokenComponent({
     onLaunchComplete,
     opacityValue,
     person.id,
+    pressScale,
     scale,
     translateX,
     translateY,
@@ -283,15 +307,21 @@ function AgentTokenComponent({
       translateX.stopAnimation();
       translateY.stopAnimation();
       scale.stopAnimation();
+      pressScale.stopAnimation();
+      blockedScale.stopAnimation();
       opacityValue.stopAnimation();
       blockedX.stopAnimation();
+      impactProgress.stopAnimation();
       rotationProgress.stopAnimation();
       haloProgress.stopAnimation();
     },
     [
       blockedX,
+      blockedScale,
       haloProgress,
+      impactProgress,
       opacityValue,
+      pressScale,
       rotationProgress,
       scale,
       translateX,
@@ -317,6 +347,31 @@ function AgentTokenComponent({
     outputRange: [1, 1.06],
   });
   const direction = rotation?.fromDirection ?? person.direction;
+  const impactScale = impactProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.78, 1.34],
+  });
+  const combinedScale = Animated.multiply(
+    Animated.multiply(scale, pressScale),
+    blockedScale,
+  );
+
+  const handlePressIn = () => {
+    Animated.timing(pressScale, {
+      toValue: 0.92,
+      duration: durations.press,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start();
+  };
+
+  const handlePressOut = () => {
+    Animated.spring(pressScale, {
+      toValue: 1,
+      ...springs.token,
+      useNativeDriver: true,
+    }).start();
+  };
 
   return (
     <Pressable
@@ -325,6 +380,8 @@ function AgentTokenComponent({
       accessibilityHint="Double tap to evacuate this agent if the path is clear"
       disabled={disabled}
       onPress={onPress}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
       style={[
         styles.pressTarget,
         {
@@ -351,6 +408,19 @@ function AgentTokenComponent({
         ]}
       />
       <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.impactRing,
+          {
+            width: tokenSize * 1.12,
+            height: tokenSize * 1.12,
+            borderRadius: tokenSize,
+            opacity: impactProgress,
+            transform: [{ scale: impactScale }],
+          },
+        ]}
+      />
+      <Animated.View
         style={[
           shadows.token,
           {
@@ -358,10 +428,10 @@ function AgentTokenComponent({
             transform: [
               { translateX: Animated.add(translateX, blockedX) },
               { translateY },
-              { scale },
+              { scale: combinedScale },
             ],
           },
-          blockedSequence !== undefined && styles.blocked,
+          blockedSequence !== undefined && styles.blockedGlow,
         ]}
       >
         <AgentTokenFace
@@ -370,6 +440,22 @@ function AgentTokenComponent({
           variant={variant}
           arrowRotation={arrowRotation}
         />
+        {rotation ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.rotationFlash,
+              {
+                left: tokenSize * 0.19,
+                top: tokenSize * 0.13,
+                width: tokenSize * 0.52,
+                height: tokenSize * 0.14,
+                borderRadius: tokenSize,
+                opacity: haloOpacity,
+              },
+            ]}
+          />
+        ) : null}
       </Animated.View>
     </Pressable>
   );
@@ -391,41 +477,40 @@ const styles = StyleSheet.create({
   face: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 3,
     overflow: 'hidden',
   },
-  highlight: {
-    position: 'absolute',
-    top: '7%',
-    opacity: 0.76,
-  },
   arrow: {
+    position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 2,
   },
-  personMark: {
-    position: 'absolute',
-    right: '7%',
-    bottom: '7%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 3,
-  },
   halo: {
     position: 'absolute',
-    backgroundColor: colors.primarySoft,
-    borderWidth: 2,
-    borderColor: colors.primary,
+    backgroundColor: 'rgba(84,204,145,0.16)',
+    borderWidth: 3,
+    borderColor: colors.success,
   },
   blockerHalo: {
     backgroundColor: colors.dangerSoft,
     borderColor: colors.danger,
     opacity: 0.95,
   },
-  blocked: {
-    borderRadius: 18,
-    borderWidth: 2,
+  impactRing: {
+    position: 'absolute',
+    borderWidth: 3,
     borderColor: colors.danger,
+  },
+  blockedGlow: {
+    borderRadius: 24,
+    shadowColor: colors.danger,
+    shadowOpacity: 0.65,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+  rotationFlash: {
+    position: 'absolute',
+    backgroundColor: 'rgba(255,255,255,0.86)',
+    transform: [{ rotate: '-12deg' }],
   },
 });

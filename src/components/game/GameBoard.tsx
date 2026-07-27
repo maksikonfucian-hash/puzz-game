@@ -1,7 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import React, { memo, useMemo } from 'react';
 import { PixelRatio, StyleSheet, View } from 'react-native';
 
+import { HazardArtwork } from '../../art/HazardArtwork';
+import { WallArtwork } from '../../art/WallArtwork';
 import type {
   Cell,
   Direction,
@@ -177,6 +178,20 @@ export function GameBoard({
         { width: geometry.boardWidth, height: geometry.boardHeight },
       ]}
     >
+      <View pointerEvents="none" style={styles.boardDepth} />
+      <View
+        pointerEvents="none"
+        style={[
+          styles.boardSurface,
+          {
+            left: geometry.padding - 3,
+            top: geometry.padding - 3,
+            width: geometry.gridWidth + 6,
+            height: geometry.gridHeight + 6,
+          },
+        ]}
+      />
+      <View pointerEvents="none" style={styles.rimHighlight} />
       {cells.map((cell) => {
         const key = cellKey(cell);
         const position = geometry.cellPosition(cell.x, cell.y);
@@ -187,8 +202,6 @@ export function GameBoard({
         return (
           <BoardCell
             key={key}
-            x={cell.x}
-            y={cell.y}
             size={geometry.cellSize}
             left={position.left}
             top={position.top}
@@ -235,8 +248,6 @@ export function GameBoard({
 }
 
 function BoardCellComponent({
-  x,
-  y,
   size,
   left,
   top,
@@ -244,8 +255,6 @@ function BoardCellComponent({
   hazard,
   blockerHighlighted,
 }: {
-  x: number;
-  y: number;
   size: number;
   left: number;
   top: number;
@@ -262,22 +271,19 @@ function BoardCellComponent({
           height: size,
           left,
           top,
-          backgroundColor:
-            (x + y) % 2 === 0 ? colors.cellSurface : colors.cellSurfaceAlt,
+          backgroundColor: colors.cellSurface,
         },
         blockerHighlighted && styles.blockedCell,
       ]}
     >
       {wall && (
-        <View style={[styles.obstacle, styles.wall]}>
-          <View style={styles.wallHighlight} />
-          <View style={styles.wallGroove} />
-          <View style={[styles.wallGroove, styles.wallGrooveLower]} />
+        <View style={styles.obstacle}>
+          <WallArtwork size={size * 0.84} />
         </View>
       )}
       {hazard && (
-        <View style={[styles.obstacle, styles.hazard]}>
-          <Ionicons name="flame" size={size * 0.42} color={colors.warning} />
+        <View style={styles.obstacle}>
+          <HazardArtwork size={size * 0.82} />
         </View>
       )}
     </View>
@@ -295,72 +301,57 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     position: 'relative',
     borderRadius: radii.board,
-    borderWidth: 1,
-    borderColor: colors.gridLine,
-    backgroundColor: colors.boardSurface,
+    borderWidth: 3,
+    borderColor: colors.boardRim,
+    backgroundColor: colors.boardShell,
     overflow: 'visible',
+  },
+  boardDepth: {
+    position: 'absolute',
+    left: 2,
+    right: 2,
+    top: 7,
+    bottom: -8,
+    borderRadius: radii.board,
+    backgroundColor: colors.boardShellDark,
+    zIndex: -2,
+  },
+  boardSurface: {
+    position: 'absolute',
+    borderRadius: radii.lg,
+    backgroundColor: colors.boardSurfaceDark,
+    borderWidth: 2,
+    borderColor: 'rgba(42,35,90,0.18)',
+    zIndex: -1,
+  },
+  rimHighlight: {
+    position: 'absolute',
+    left: 18,
+    right: 42,
+    top: 5,
+    height: 5,
+    borderRadius: radii.pill,
+    backgroundColor: colors.highlight,
+    opacity: 0.55,
   },
   cell: {
     position: 'absolute',
-    borderWidth: 0.75,
-    borderColor: colors.gridLine,
+    borderWidth: 1,
+    borderColor: 'rgba(61,70,105,0.11)',
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: 7,
+    transform: [{ scale: 0.96 }],
   },
   blockedCell: {
-    borderWidth: 2,
+    borderWidth: 3,
     borderColor: colors.danger,
     backgroundColor: colors.dangerSoft,
   },
   obstacle: {
-    width: '72%',
-    height: '72%',
-    borderRadius: radii.sm,
+    width: '100%',
+    height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  wall: {
-    backgroundColor: colors.blocked,
-    borderWidth: 1.5,
-    borderColor: colors.blockedDark,
-    shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 1,
-    shadowRadius: 4,
-    elevation: 3,
-    overflow: 'hidden',
-  },
-  wallHighlight: {
-    position: 'absolute',
-    left: '10%',
-    right: '10%',
-    top: '10%',
-    height: '12%',
-    borderRadius: radii.pill,
-    backgroundColor: colors.cellSurface,
-    opacity: 0.75,
-  },
-  wallGroove: {
-    position: 'absolute',
-    left: '16%',
-    right: '16%',
-    top: '42%',
-    height: 2,
-    borderRadius: radii.pill,
-    backgroundColor: colors.blockedDark,
-    opacity: 0.55,
-  },
-  wallGrooveLower: {
-    top: '64%',
-  },
-  hazard: {
-    backgroundColor: colors.warningSoft,
-    borderWidth: 2,
-    borderColor: colors.warning,
-    shadowColor: colors.warning,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.18,
-    shadowRadius: 5,
-    elevation: 2,
   },
 });

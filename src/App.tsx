@@ -1,5 +1,4 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -13,6 +12,8 @@ import {
   View,
 } from 'react-native';
 
+import { LogoArtwork } from './art/LogoArtwork';
+import { ToyBackground } from './art/ToyBackground';
 import { GameScreen } from './components/game/GameScreen';
 import { HomeScreen } from './components/home/HomeScreen';
 import levelsSource from './data/levels.json';
@@ -201,6 +202,7 @@ function LoadingScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, styles.loadingScreen]}>
+      <ToyBackground />
       <StatusBar style="dark" backgroundColor={colors.background} />
       <Animated.View
         style={[
@@ -223,9 +225,9 @@ function LoadingScreen() {
           },
         ]}
       >
-        <Ionicons name="arrow-forward" size={31} color={colors.surface} />
+        <LogoArtwork width={188} />
       </Animated.View>
-      <Text style={styles.loadingTitle}>Arrow Puzzle</Text>
+      <Text style={styles.loadingTitle}>Polishing the toy box…</Text>
     </SafeAreaView>
   );
 }
@@ -247,15 +249,16 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   loadingMark: {
-    width: 68,
-    height: 68,
+    width: 208,
+    height: 82,
     borderRadius: radii.lg,
-    backgroundColor: colors.primary,
+    backgroundColor: 'rgba(255,255,255,0.48)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   loadingTitle: {
-    ...typography.title,
-    color: colors.textPrimary,
+    ...typography.caption,
+    color: colors.textSecondary,
+    letterSpacing: 0.8,
   },
 });

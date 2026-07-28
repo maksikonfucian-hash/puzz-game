@@ -5,6 +5,11 @@ import {
 } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 
+import {
+  DEFAULT_FEEDBACK_PREFERENCES,
+  type FeedbackPreferences,
+} from './session';
+
 export type ArcadeCue = 'launch' | 'blocked' | 'match' | 'combo';
 
 const SOURCES: Record<ArcadeCue, number> = {
@@ -17,6 +22,22 @@ const SOURCES: Record<ArcadeCue, number> = {
 const players = new Map<ArcadeCue, AudioPlayer>();
 let initialized = false;
 let generation = 0;
+let preferences = DEFAULT_FEEDBACK_PREFERENCES;
+
+export function setArcadeFeedbackPreferences(
+  nextPreferences: FeedbackPreferences,
+) {
+  preferences = nextPreferences;
+  if (!preferences.soundEnabled) {
+    for (const player of players.values()) {
+      try {
+        player.pause();
+      } catch {
+        // A native player can be released while settings are changing.
+      }
+    }
+  }
+}
 
 export async function preloadArcadeFeedback() {
   if (initialized) return;
@@ -46,11 +67,13 @@ export async function preloadArcadeFeedback() {
 
 export function playArcadeFeedback(cue: ArcadeCue, combo = 1) {
   const expectedGeneration = generation;
-  replay(players.get(cue), expectedGeneration);
-  if (cue === 'combo' && combo >= 3) {
-    replay(players.get('match'), expectedGeneration);
+  if (preferences.soundEnabled) {
+    replay(players.get(cue), expectedGeneration);
+    if (cue === 'combo' && combo >= 3) {
+      replay(players.get('match'), expectedGeneration);
+    }
   }
-  void playHaptic(cue, combo);
+  if (preferences.hapticsEnabled) void playHaptic(cue, combo);
 }
 
 export function disposeArcadeFeedback() {

@@ -9,6 +9,8 @@ import React, {
 } from 'react';
 import {
   AccessibilityInfo,
+  AppState,
+  BackHandler,
   Modal,
   Pressable,
   StyleSheet,
@@ -33,6 +35,7 @@ import {
   disposeArcadeFeedback,
   playArcadeFeedback,
   preloadArcadeFeedback,
+  setArcadeFeedbackPreferences,
 } from './feedback';
 import {
   BrandSplash,
@@ -44,6 +47,14 @@ import {
   type RobotState,
 } from './LaunchLabArt';
 import { ARCADE_LEVELS } from './levels';
+import {
+  DEFAULT_FEEDBACK_PREFERENCES,
+  getBackAction,
+  isSessionCurrent,
+  remainingGoal,
+  shouldPauseForAppState,
+  toggleFeedbackPreference,
+} from './session';
 import {
   arcadeColors,
   launchLabMotion,
@@ -96,6 +107,9 @@ type CelebrationStage = 'idle' | 'react' | 'sweep' | 'robot' | 'result';
 export default function ArcadeSliceApp() {
   const { width, height } = useWindowDimensions();
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [feedbackPreferences, setFeedbackPreferences] = useState(
+    DEFAULT_FEEDBACK_PREFERENCES,
+  );
   const [levelIndex, setLevelIndex] = useState(INITIAL_LEVEL_INDEX);
   const level = ARCADE_LEVELS[levelIndex];
   const [game, setGame] = useState(() => createInitialGame(level));
@@ -123,6 +137,8 @@ export default function ArcadeSliceApp() {
   const mounted = useRef(true);
   const tutorialShown = useRef(false);
   const autoplayStarted = useRef(false);
+  const reducedMotionRef = useRef(reducedMotion);
+  const victoryEpoch = useRef<number | null>(null);
   const assistantTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const profile = useRef({ commits: 0, totalDuration: 0 });
   const interaction = useRef({
@@ -145,7 +161,9 @@ export default function ArcadeSliceApp() {
   useEffect(() => {
     mounted.current = true;
     void preloadArcadeFeedback();
-    void AccessibilityInfo.isReduceMotionEnabled().then(setReducedMotion);
+    void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (mounted.current) setReducedMotion(enabled);
+    });
     const subscription = AccessibilityInfo.addEventListener(
       'reduceMotionChanged',
       setReducedMotion,
@@ -158,6 +176,14 @@ export default function ArcadeSliceApp() {
       disposeArcadeFeedback();
     };
   }, []);
+
+  useEffect(() => {
+    reducedMotionRef.current = reducedMotion;
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    setArcadeFeedbackPreferences(feedbackPreferences);
+  }, [feedbackPreferences]);
 
   useEffect(() => {
     if (!startupVisible || CAPTURE_SCENE === 'splash') return;
@@ -174,9 +200,12 @@ export default function ArcadeSliceApp() {
       setCelebration('idle');
       return;
     }
-    const reactionDelay = reducedMotion ? 0 : 360;
-    const sweepDelay = reducedMotion ? 0 : 820;
-    const robotDelay = reducedMotion ? 0 : 1320;
+    if (victoryEpoch.current === epoch) return;
+    victoryEpoch.current = epoch;
+    const prefersReducedMotion = reducedMotionRef.current;
+    const reactionDelay = prefersReducedMotion ? 0 : 480;
+    const sweepDelay = prefersReducedMotion ? 0 : 880;
+    const robotDelay = prefersReducedMotion ? 0 : 1330;
     setCelebration('react');
     const sweepTimer = setTimeout(
       () => setCelebration('sweep'),
@@ -195,7 +224,7 @@ export default function ArcadeSliceApp() {
       clearTimeout(robotTimer);
       clearTimeout(resultTimer);
     };
-  }, [game.status, reducedMotion]);
+  }, [epoch, game.status]);
 
   const showAssistant = useCallback(
     (moment: AssistantMoment, duration = 1200) => {
@@ -229,8 +258,58 @@ export default function ArcadeSliceApp() {
   );
 
   const isActive = useCallback((activeRun: number) => {
-    return mounted.current && run.current === activeRun;
+    return isSessionCurrent(activeRun, run.current, mounted.current);
   }, []);
+
+  const pauseSession = useCallback(() => {
+    const currentGame = interaction.current.game;
+    if (currentGame.status !== 'playing') return;
+    run.current += 1;
+    setVisualBlocks(currentGame.blocks);
+    setCommands({});
+    setBursts([]);
+    setCombo(0);
+    setLocked(false);
+    setPaused(true);
+  }, []);
+
+  useEffect(() => {
+    const appStateSubscription = AppState.addEventListener(
+      'change',
+      (nextState) => {
+        const current = interaction.current;
+        if (
+          shouldPauseForAppState(nextState, {
+            startupVisible,
+            introVisible,
+            paused: current.paused,
+            status: current.game.status,
+          })
+        ) {
+          pauseSession();
+        }
+      },
+    );
+    const backSubscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        const current = interaction.current;
+        const action = getBackAction({
+          startupVisible,
+          introVisible,
+          paused: current.paused,
+          status: current.game.status,
+        });
+        if (action === 'resume') setPaused(false);
+        if (action === 'pause') pauseSession();
+        return true;
+      },
+    );
+    return () => {
+      appStateSubscription.remove();
+      backSubscription.remove();
+    };
+  }, [introVisible, pauseSession, startupVisible]);
 
   const animateMatch = useCallback(
     async (
@@ -372,7 +451,7 @@ export default function ArcadeSliceApp() {
           tutorialShown.current = true;
           showAssistant({
             message: 'BONK! THAT FLIGHT PATH IS BLOCKED.',
-            state: 'teaching',
+            state: 'concerned',
           });
         }
         return;
@@ -427,9 +506,7 @@ export default function ArcadeSliceApp() {
         <Hud
           game={game}
           level={level}
-          onPause={() => {
-            if (!locked) setPaused(true);
-          }}
+          onPause={pauseSession}
         />
         <View style={styles.boardStage}>
           <Profiler
@@ -482,20 +559,38 @@ export default function ArcadeSliceApp() {
         visible={introVisible}
       />
       <PauseOverlay
+        feedbackPreferences={feedbackPreferences}
+        onExit={() => resetLevel(level, levelIndex)}
         onRestart={() => resetLevel(level, levelIndex)}
         onResume={() => setPaused(false)}
+        onToggleHaptics={() =>
+          setFeedbackPreferences((current) =>
+            toggleFeedbackPreference(current, 'hapticsEnabled'),
+          )
+        }
+        onToggleReducedMotion={() => setReducedMotion((current) => !current)}
+        onToggleSound={() =>
+          setFeedbackPreferences((current) =>
+            toggleFeedbackPreference(current, 'soundEnabled'),
+          )
+        }
+        reducedMotion={reducedMotion}
         visible={paused}
       />
       {visibleStatus === 'lost' && (
         <ResultOverlay
+          game={game}
           level={level}
+          onExit={() => resetLevel(level, levelIndex)}
           onRestart={() => resetLevel(level, levelIndex)}
         />
       )}
       {visibleStatus === 'won' && celebration === 'result' && (
         <VictoryReveal
+          game={game}
           level={level}
           onNext={nextLevel}
+          onReplay={() => resetLevel(level, levelIndex)}
         />
       )}
       <BrandSplash visible={startupVisible} />
@@ -624,7 +719,7 @@ function LevelIntro({
   return (
     <Modal
       animationType="fade"
-      onRequestClose={onStart}
+      onRequestClose={() => {}}
       transparent
       visible={visible}
     >
@@ -657,10 +752,22 @@ function PauseOverlay({
   visible,
   onResume,
   onRestart,
+  onExit,
+  feedbackPreferences,
+  reducedMotion,
+  onToggleSound,
+  onToggleHaptics,
+  onToggleReducedMotion,
 }: Readonly<{
   visible: boolean;
   onResume: () => void;
   onRestart: () => void;
+  onExit: () => void;
+  feedbackPreferences: typeof DEFAULT_FEEDBACK_PREFERENCES;
+  reducedMotion: boolean;
+  onToggleSound: () => void;
+  onToggleHaptics: () => void;
+  onToggleReducedMotion: () => void;
 }>) {
   return (
     <Modal
@@ -678,10 +785,28 @@ function PauseOverlay({
             PAUSED
           </Text>
           <Text style={styles.modalSubtitle}>
-            Take a breath. The chamber will wait.
+            Launch sequence safely paused.
           </Text>
+          <View style={styles.settingsGrid}>
+            <SettingButton
+              label="SOUND"
+              onPress={onToggleSound}
+              value={feedbackPreferences.soundEnabled}
+            />
+            <SettingButton
+              label="HAPTICS"
+              onPress={onToggleHaptics}
+              value={feedbackPreferences.hapticsEnabled}
+            />
+            <SettingButton
+              label="REDUCED MOTION"
+              onPress={onToggleReducedMotion}
+              value={reducedMotion}
+            />
+          </View>
           <LabButton label="RESUME" onPress={onResume} primary />
           <LabButton label="RESTART" onPress={onRestart} />
+          <LabButton label="EXIT" onPress={onExit} />
         </View>
       </View>
     </Modal>
@@ -690,36 +815,56 @@ function PauseOverlay({
 
 function ResultOverlay({
   level,
+  game,
   onRestart,
+  onExit,
 }: Readonly<{
   level: ArcadeLevel;
+  game: ArcadeGameState;
   onRestart: () => void;
+  onExit: () => void;
 }>) {
+  const remaining = remainingGoal(level.goal.target, game.goalProgress);
   return (
-    <View style={styles.modalBackdrop}>
-      <View style={[styles.modalPanel, styles.failurePanel]}>
-        <View style={styles.panelRivetLeft} />
-        <View style={styles.panelRivetRight} />
-        <LabRobot state="failure" size={96} />
-        <Text accessibilityRole="header" style={styles.modalTitle}>
-          OUT OF MOVES
-        </Text>
-        <Text style={styles.modalSubtitle}>
-          The modules are ready for another try.
-        </Text>
-        <Text style={styles.failureGoal}>Goal: {level.goal.target}</Text>
-        <LabButton label="TRY AGAIN" onPress={onRestart} primary />
+    <Modal
+      animationType="fade"
+      onRequestClose={onExit}
+      transparent
+      visible
+    >
+      <View style={styles.modalBackdrop}>
+        <View style={[styles.modalPanel, styles.failurePanel]}>
+          <View style={styles.panelRivetLeft} />
+          <View style={styles.panelRivetRight} />
+          <LabRobot state="failure" size={82} />
+          <Text accessibilityRole="header" style={styles.modalTitle}>
+            OUT OF MOVES
+          </Text>
+          <Text style={styles.modalSubtitle}>Almost there.</Text>
+          <Text
+            accessibilityLabel={`${remaining} launches remaining`}
+            style={styles.failureGoal}
+          >
+            {remaining} TO GO
+          </Text>
+          <LabButton label="RETRY" onPress={onRestart} primary />
+          <LabButton label="EXIT" onPress={onExit} />
+        </View>
       </View>
-    </View>
+    </Modal>
   );
 }
 
 function VictoryReveal({
   level,
+  game,
   onNext,
+  onReplay,
 }: Readonly<{
   level: ArcadeLevel;
+  game: ArcadeGameState;
   onNext: () => void;
+  onReplay: () => void;
 }>) {
   return (
     <View pointerEvents="box-none" style={styles.victoryLayer}>
@@ -732,8 +877,20 @@ function VictoryReveal({
             COMPLETE!
           </Text>
           <Text style={styles.victorySubtitle}>
-            {level.goal.target}/{level.goal.target}
+            {level.goal.target}/{level.goal.target} · {game.movesRemaining}{' '}
+            MOVES LEFT
           </Text>
+          <Pressable
+            accessibilityLabel="Replay level"
+            accessibilityRole="button"
+            onPress={onReplay}
+            style={({ pressed }) => [
+              styles.replayButton,
+              pressed && styles.controlPressed,
+            ]}
+          >
+            <Text style={styles.replayButtonText}>REPLAY</Text>
+          </Pressable>
         </View>
         <Pressable
           accessibilityLabel="Next level"
@@ -749,6 +906,30 @@ function VictoryReveal({
         </Pressable>
       </View>
     </View>
+  );
+}
+
+function SettingButton({
+  label,
+  value,
+  onPress,
+}: Readonly<{ label: string; value: boolean; onPress: () => void }>) {
+  return (
+    <Pressable
+      accessibilityLabel={`${label}, ${value ? 'on' : 'off'}`}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.settingButton,
+        pressed && styles.controlPressed,
+      ]}
+    >
+      <Text style={styles.settingLabel}>{label}</Text>
+      <View style={[styles.settingStatus, value && styles.settingStatusOn]}>
+        <Text style={styles.settingStatusText}>{value ? 'ON' : 'OFF'}</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -1089,6 +1270,45 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     fontWeight: '900',
   },
+  settingsGrid: {
+    width: '100%',
+    gap: 8,
+    marginBottom: 2,
+  },
+  settingButton: {
+    width: '100%',
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    backgroundColor: arcadeColors.ink,
+  },
+  settingLabel: {
+    flexShrink: 1,
+    color: arcadeColors.cream,
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: '900',
+  },
+  settingStatus: {
+    minWidth: 46,
+    minHeight: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+    backgroundColor: '#526873',
+  },
+  settingStatusOn: {
+    backgroundColor: arcadeColors.success,
+  },
+  settingStatusText: {
+    color: arcadeColors.cream,
+    fontSize: 12,
+    lineHeight: 15,
+    fontWeight: '900',
+  },
   panelRivetLeft: {
     position: 'absolute',
     left: 13,
@@ -1167,6 +1387,24 @@ const styles = StyleSheet.create({
     color: arcadeColors.electric,
     fontSize: 18,
     lineHeight: 22,
+    fontWeight: '900',
+  },
+  replayButton: {
+    minWidth: 66,
+    minHeight: 34,
+    alignSelf: 'flex-start',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 3,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#5B7C88',
+  },
+  replayButtonText: {
+    color: arcadeColors.cream,
+    fontSize: 11,
+    lineHeight: 14,
     fontWeight: '900',
   },
   nextButton: {

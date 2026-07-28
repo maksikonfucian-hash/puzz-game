@@ -12,6 +12,7 @@ import {
   ArcadeBlockSprite,
   type BlockCommand,
 } from './ArcadeBlockSprite';
+import { isLaunchPathClear } from './engine';
 import { ParticleBurst } from './ParticleBurst';
 import { arcadeColors } from './theme';
 import {
@@ -171,6 +172,7 @@ export const ArcadeBoard = memo(function ArcadeBoard({
             cellSize={cellSize}
             command={commands[block.id]}
             disabled={disabled}
+            launchAvailable={isLaunchPathClear(blocks, block)}
             onPress={onBlockPress}
             reducedMotion={reducedMotion}
           />

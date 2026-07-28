@@ -131,6 +131,7 @@ export function MovesDialIcon({
 export type RobotState =
   | 'neutral'
   | 'teaching'
+  | 'concerned'
   | 'excited'
   | 'overload'
   | 'victory'
@@ -146,7 +147,7 @@ export function LabRobot({
   const mouth =
     state === 'victory' || state === 'excited'
       ? 'M22 42c4 5 12 5 16 0'
-      : state === 'failure'
+      : state === 'failure' || state === 'concerned'
         ? 'M24 45c3-3 9-3 12 0'
         : state === 'overload'
           ? 'M25 43h10'
@@ -154,12 +155,16 @@ export function LabRobot({
   const eyeColor =
     state === 'overload'
       ? arcadeColors.danger
+      : state === 'concerned'
+        ? arcadeColors.sun
       : state === 'teaching'
         ? arcadeColors.sun
         : arcadeColors.electric;
   const armPath =
     state === 'teaching'
       ? 'M15 31 7 25m42 5 8 6'
+      : state === 'concerned'
+        ? 'M15 31 7 34m42-3 8 3'
       : state === 'victory' || state === 'excited'
         ? 'M15 31 7 22m42 9 8-9'
         : state === 'overload'

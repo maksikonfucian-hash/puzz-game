@@ -25,6 +25,7 @@ type Props = Readonly<{
   cellSize: number;
   command?: BlockCommand;
   disabled: boolean;
+  launchAvailable: boolean;
   reducedMotion: boolean;
   onPress: (blockId: string) => void;
 }>;
@@ -36,6 +37,7 @@ export const ArcadeBlockSprite = memo(function ArcadeBlockSprite({
   cellSize,
   command,
   disabled,
+  launchAvailable,
   reducedMotion,
   onPress,
 }: Props) {
@@ -244,7 +246,7 @@ export const ArcadeBlockSprite = memo(function ArcadeBlockSprite({
 
   return (
     <AnimatedPressable
-      accessibilityLabel={`${block.color} rocket module, direction ${block.direction}`}
+      accessibilityLabel={`${block.color} rocket module, pointing ${block.direction}, launch path ${launchAvailable ? 'available' : 'blocked'}`}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
@@ -545,6 +547,7 @@ function arePropsEqual(previous: Props, next: Props) {
     previous.cellSize === next.cellSize &&
     previous.command === next.command &&
     previous.disabled === next.disabled &&
+    previous.launchAvailable === next.launchAvailable &&
     previous.reducedMotion === next.reducedMotion &&
     previous.onPress === next.onPress
   );

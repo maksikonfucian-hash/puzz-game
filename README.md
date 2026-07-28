@@ -21,6 +21,21 @@ The visual system uses saturated, beveled toy blocks on solid surfaces. The
 slice does not use blur, glassmorphism, pastel gradients, decorative cards, or
 pill-heavy UI.
 
+## Launch Lab visual production
+
+The arcade slice now uses the Launch Lab production system: a warm toy-rocket
+laboratory, physical magnetic launch chamber, five marked rocket-module
+families, large integrated direction plates, local exhaust and energy effects,
+an in-world combo reactor, and a small robot assistant for milestone moments.
+Gameplay rules and all ten level definitions are unchanged.
+
+The visual system and accessibility rules are documented in
+[`artifacts/launch-lab/visual-bible.md`](artifacts/launch-lab/visual-bible.md).
+Asset provenance and performance constraints are documented in
+[`artifacts/launch-lab/asset-provenance.md`](artifacts/launch-lab/asset-provenance.md)
+and
+[`artifacts/launch-lab/performance-notes.md`](artifacts/launch-lab/performance-notes.md).
+
 ## Run locally
 
 Node.js 20 is used in CI.
@@ -42,6 +57,20 @@ debug navigation to the UI:
 ```bash
 EXPO_PUBLIC_ARCADE_CAPTURE_LEVEL=10 npm start
 ```
+
+The Launch Lab evidence harness can stage short visual states or replay the
+solver-validated Level 1/10 routes through the normal interaction handler:
+
+```bash
+EXPO_PUBLIC_ARCADE_CAPTURE_LEVEL=10 \
+EXPO_PUBLIC_ARCADE_CAPTURE_SCENE=combo4 npm start
+
+EXPO_PUBLIC_ARCADE_CAPTURE_LEVEL=10 \
+EXPO_PUBLIC_ARCADE_CAPTURE_AUTOPLAY=1 npm start
+```
+
+These environment switches are inactive in normal builds and do not modify
+gameplay data or engine transitions.
 
 ## Validate
 

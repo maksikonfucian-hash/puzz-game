@@ -22,3 +22,12 @@ audio samples are bundled by the slice.
 
 Runtime libraries are governed by their package licenses and are recorded in
 `package-lock.json`; they are not media assets.
+
+## Launch Lab visual-production pass
+
+The Launch Lab pass adds no third-party assets, fonts, media, or dependencies.
+Its laboratory environment, physical launch chamber, five marked module
+families, direction plates, robot assistant, icons, impact/exhaust/match
+effects, and overlays are original code-native React Native/SVG geometry.
+Detailed provenance is recorded in
+`artifacts/launch-lab/asset-provenance.md`.

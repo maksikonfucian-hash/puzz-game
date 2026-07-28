@@ -46,15 +46,9 @@ export async function preloadArcadeFeedback() {
 
 export function playArcadeFeedback(cue: ArcadeCue, combo = 1) {
   const expectedGeneration = generation;
-  const player = players.get(cue);
-  if (player) {
-    player.pause();
-    void player
-      .seekTo(0)
-      .then(() => {
-        if (expectedGeneration === generation) player.play();
-      })
-      .catch(() => {});
+  replay(players.get(cue), expectedGeneration);
+  if (cue === 'combo' && combo >= 3) {
+    replay(players.get('match'), expectedGeneration);
   }
   void playHaptic(cue, combo);
 }
@@ -87,4 +81,15 @@ async function playHaptic(cue: ArcadeCue, combo: number) {
   } catch {
     // Haptics are best-effort on unsupported hardware.
   }
+}
+
+function replay(player: AudioPlayer | undefined, expectedGeneration: number) {
+  if (!player) return;
+  player.pause();
+  void player
+    .seekTo(0)
+    .then(() => {
+      if (expectedGeneration === generation) player.play();
+    })
+    .catch(() => {});
 }

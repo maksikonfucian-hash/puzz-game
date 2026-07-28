@@ -8,6 +8,7 @@ import React, {
   useState,
 } from 'react';
 import {
+  AccessibilityInfo,
   Modal,
   Pressable,
   StyleSheet,
@@ -33,36 +34,87 @@ import {
   playArcadeFeedback,
   preloadArcadeFeedback,
 } from './feedback';
+import {
+  GoalRocketIcon,
+  LabRobot,
+  LabSeal,
+  LaunchLabBackdrop,
+  MovesDialIcon,
+  RobotMessage,
+} from './LaunchLabArt';
 import { ARCADE_LEVELS } from './levels';
-import { arcadeColors } from './theme';
+import {
+  arcadeColors,
+  launchLabMotion,
+  launchLabSpacing,
+} from './theme';
 import type {
   ArcadeBlock,
   ArcadeGameState,
   ArcadeLevel,
+  GameStatus,
   MatchStep,
   MoveResolution,
 } from './types';
 
-const LAUNCH_DURATION = 315;
-const GRAVITY_DURATION = 245;
-const MATCH_DURATION = 285;
+const LAUNCH_SEQUENCE_DURATION =
+  launchLabMotion.press + launchLabMotion.launch;
 const INITIAL_LEVEL_INDEX = getInitialLevelIndex();
+const CAPTURE_SCENE = process.env.EXPO_PUBLIC_ARCADE_CAPTURE_SCENE ?? '';
+const CAPTURE_AUTOPLAY =
+  process.env.EXPO_PUBLIC_ARCADE_CAPTURE_AUTOPLAY === '1';
+const CAPTURE_ROUTES: Readonly<Record<number, readonly string[]>> = {
+  1: [
+    'l1-c0-d0',
+    'l1-c1-d2',
+    'l1-c2-d2',
+    'l1-c3-d2',
+    'l1-c4-d2',
+  ],
+  10: [
+    'l10-c0-d0',
+    'l10-c1-d6',
+    'l10-c2-d6',
+    'l10-c3-d6',
+    'l10-c4-d6',
+    'l10-c5-d6',
+    'l10-c6-d6',
+    'l10-c0-d6',
+    'l10-c1-d5',
+    'l10-c6-d5',
+  ],
+};
+
+type AssistantMoment = Readonly<{
+  message: string;
+  mood: 'ready' | 'cheer' | 'oops' | 'alert';
+}>;
 
 export default function ArcadeSliceApp() {
   const { width, height } = useWindowDimensions();
+  const [reducedMotion, setReducedMotion] = useState(false);
   const [levelIndex, setLevelIndex] = useState(INITIAL_LEVEL_INDEX);
   const level = ARCADE_LEVELS[levelIndex];
   const [game, setGame] = useState(() => createGameState(level));
   const [visualBlocks, setVisualBlocks] = useState(game.blocks);
   const [commands, setCommands] = useState<Record<string, BlockCommand>>({});
   const [bursts, setBursts] = useState<readonly Burst[]>([]);
-  const [combo, setCombo] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [combo, setCombo] = useState(getCaptureCombo);
+  const [paused, setPaused] = useState(CAPTURE_SCENE === 'pause');
+  const [introVisible, setIntroVisible] = useState(
+    CAPTURE_SCENE ? CAPTURE_SCENE === 'intro' : true,
+  );
+  const [assistant, setAssistant] = useState<AssistantMoment | null>(
+    getCaptureAssistant,
+  );
   const [locked, setLocked] = useState(false);
   const [epoch, setEpoch] = useState(0);
   const sequence = useRef(0);
   const run = useRef(0);
   const mounted = useRef(true);
+  const tutorialShown = useRef(false);
+  const autoplayStarted = useRef(false);
+  const assistantTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const profile = useRef({ commits: 0, totalDuration: 0 });
   const interaction = useRef({
     game,
@@ -73,36 +125,60 @@ export default function ArcadeSliceApp() {
   const animateResolutionRef = useRef<
     (resolution: MoveResolution) => Promise<void>
   >(async () => {});
+  const handleBlockPressRef = useRef<(blockId: string) => void>(() => {});
 
   const cellSize = useMemo(() => {
-    const byWidth = Math.floor((width - 24) / 7);
-    const byHeight = Math.floor((height - 190) / 9);
-    return Math.max(36, Math.min(byWidth, byHeight, 56));
+    const byWidth = Math.floor((width - 44) / 7);
+    const byHeight = Math.floor((height - 200) / 9);
+    return Math.max(38, Math.min(byWidth, byHeight, 54));
   }, [height, width]);
 
   useEffect(() => {
     mounted.current = true;
     void preloadArcadeFeedback();
+    void AccessibilityInfo.isReduceMotionEnabled().then(setReducedMotion);
+    const subscription = AccessibilityInfo.addEventListener(
+      'reduceMotionChanged',
+      setReducedMotion,
+    );
     return () => {
       mounted.current = false;
       run.current += 1;
+      subscription.remove();
+      if (assistantTimer.current) clearTimeout(assistantTimer.current);
       disposeArcadeFeedback();
     };
   }, []);
 
-  const resetLevel = useCallback((nextLevel: ArcadeLevel, nextIndex: number) => {
-    run.current += 1;
-    const nextGame = createGameState(nextLevel);
-    setLevelIndex(nextIndex);
-    setGame(nextGame);
-    setVisualBlocks(nextGame.blocks);
-    setCommands({});
-    setBursts([]);
-    setCombo(0);
-    setPaused(false);
-    setLocked(false);
-    setEpoch((current) => current + 1);
-  }, []);
+  const showAssistant = useCallback(
+    (moment: AssistantMoment, duration = 1200) => {
+      if (assistantTimer.current) clearTimeout(assistantTimer.current);
+      setAssistant(moment);
+      assistantTimer.current = setTimeout(() => {
+        if (mounted.current) setAssistant(null);
+      }, reducedMotion ? Math.min(duration, 900) : duration);
+    },
+    [reducedMotion],
+  );
+
+  const resetLevel = useCallback(
+    (nextLevel: ArcadeLevel, nextIndex: number, showIntro = true) => {
+      run.current += 1;
+      const nextGame = createGameState(nextLevel);
+      setLevelIndex(nextIndex);
+      setGame(nextGame);
+      setVisualBlocks(nextGame.blocks);
+      setCommands({});
+      setBursts([]);
+      setCombo(0);
+      setPaused(false);
+      setLocked(false);
+      setAssistant(null);
+      setIntroVisible(showIntro);
+      setEpoch((current) => current + 1);
+    },
+    [],
+  );
 
   const isActive = useCallback((activeRun: number) => {
     return mounted.current && run.current === activeRun;
@@ -136,13 +212,19 @@ export default function ArcadeSliceApp() {
         ),
       );
       playArcadeFeedback(step.combo > 1 ? 'combo' : 'match', step.combo);
-      await wait(MATCH_DURATION);
+      if (step.combo >= 4) {
+        showAssistant(
+          { message: 'REACTOR OVERLOAD!', mood: 'cheer' },
+          900,
+        );
+      }
+      await wait(reducedMotion ? 0 : launchLabMotion.match);
       if (!isActive(activeRun)) return;
       setVisualBlocks(step.blocks);
-      await wait(55);
+      await wait(reducedMotion ? 0 : launchLabMotion.cascadeDelay);
       if (isActive(activeRun)) setBursts([]);
     },
-    [isActive],
+    [isActive, reducedMotion, showAssistant],
   );
 
   const animateResolution = useCallback(
@@ -161,7 +243,14 @@ export default function ArcadeSliceApp() {
         },
       }));
       playArcadeFeedback('launch');
-      await wait(LAUNCH_DURATION);
+      if (level.id === 1 && !tutorialShown.current) {
+        tutorialShown.current = true;
+        showAssistant({
+          message: 'NICE! CLEAR PATHS LAUNCH.',
+          mood: 'cheer',
+        });
+      }
+      await wait(reducedMotion ? 0 : LAUNCH_SEQUENCE_DURATION);
       if (!isActive(activeRun)) return;
       setVisualBlocks((current) =>
         current.filter((block) => block.id !== resolution.block.id),
@@ -180,7 +269,7 @@ export default function ArcadeSliceApp() {
             });
             return next;
           });
-          await wait(GRAVITY_DURATION);
+          await wait(reducedMotion ? 0 : launchLabMotion.gravity);
         } else if (step.type === 'match') {
           await animateMatch(step, activeRun, cellSize);
         }
@@ -192,7 +281,14 @@ export default function ArcadeSliceApp() {
       setCommands({});
       setLocked(false);
     },
-    [animateMatch, cellSize, isActive],
+    [
+      animateMatch,
+      cellSize,
+      isActive,
+      level.id,
+      reducedMotion,
+      showAssistant,
+    ],
   );
   animateResolutionRef.current = animateResolution;
   interaction.current = {
@@ -215,8 +311,8 @@ export default function ArcadeSliceApp() {
       const resolution = resolveMove(currentGame, blockId, goalTarget);
       if (resolution.kind === 'blocked') {
         const nextSequence = ++sequence.current;
-        setCommands((current) => ({
-          ...current,
+        setCommands((currentCommands) => ({
+          ...currentCommands,
           [resolution.block.id]: {
             sequence: nextSequence,
             kind: 'blocked',
@@ -224,66 +320,130 @@ export default function ArcadeSliceApp() {
           },
         }));
         playArcadeFeedback('blocked');
+        if (level.id === 1 && !tutorialShown.current) {
+          tutorialShown.current = true;
+          showAssistant({
+            message: 'BONK! THAT FLIGHT PATH IS BLOCKED.',
+            mood: 'alert',
+          });
+        }
         return;
       }
       void animateResolutionRef.current(resolution);
     },
-    [],
+    [level.id, showAssistant],
   );
+  handleBlockPressRef.current = handleBlockPress;
+
+  useEffect(() => {
+    const route = CAPTURE_ROUTES[level.id];
+    if (!CAPTURE_AUTOPLAY || !route || autoplayStarted.current) return;
+    autoplayStarted.current = true;
+    let cancelled = false;
+
+    void (async () => {
+      await wait(3500);
+      if (cancelled) return;
+      setIntroVisible(false);
+      await wait(800);
+      for (const blockId of route) {
+        if (cancelled) return;
+        handleBlockPressRef.current(blockId);
+        await wait(180);
+        while (!cancelled && interaction.current.locked) {
+          await wait(100);
+        }
+        await wait(280);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [level.id]);
 
   function nextLevel() {
-    const nextIndex = levelIndex === ARCADE_LEVELS.length - 1 ? 0 : levelIndex + 1;
+    const nextIndex =
+      levelIndex === ARCADE_LEVELS.length - 1 ? 0 : levelIndex + 1;
     resetLevel(ARCADE_LEVELS[nextIndex], nextIndex);
   }
 
+  const captureStatus = getCaptureStatus();
+  const visibleStatus = captureStatus ?? game.status;
+
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <View style={styles.screen}>
+        <LaunchLabBackdrop reducedMotion={reducedMotion} />
         <Hud
-          level={level}
           game={game}
+          level={level}
           onPause={() => {
             if (!locked) setPaused(true);
           }}
         />
-        <Profiler
-          id="arcade-board"
-          onRender={(_id, _phase, duration) => {
-            profile.current.commits += 1;
-            profile.current.totalDuration += duration;
-          }}
-        >
-          <ArcadeBoard
-            epoch={epoch}
-            blocks={visualBlocks}
-            cellSize={cellSize}
-            commands={commands}
-            bursts={bursts}
-            disabled={locked || paused || game.status !== 'playing'}
-            onBlockPress={handleBlockPress}
-          />
-        </Profiler>
-        <View style={styles.levelStrip}>
-          <Text style={styles.levelNumber}>
-            LEVEL {String(level.id).padStart(2, '0')}
-          </Text>
-          <Text style={styles.levelName}>{level.name.toUpperCase()}</Text>
+        <View style={styles.boardStage}>
+          <Profiler
+            id="arcade-board"
+            onRender={(_id, _phase, duration) => {
+              profile.current.commits += 1;
+              profile.current.totalDuration += duration;
+            }}
+          >
+            <ArcadeBoard
+              blocks={visualBlocks}
+              bursts={bursts}
+              cellSize={cellSize}
+              commands={commands}
+              combo={combo}
+              disabled={
+                locked ||
+                paused ||
+                introVisible ||
+                visibleStatus !== 'playing'
+              }
+              epoch={epoch}
+              onBlockPress={handleBlockPress}
+              reducedMotion={reducedMotion}
+            />
+          </Profiler>
+          {combo > 0 && (
+            <ReactorCallout
+              combo={combo}
+              reducedMotion={reducedMotion}
+              staticCapture={
+                CAPTURE_SCENE === 'combo2' || CAPTURE_SCENE === 'combo4'
+              }
+            />
+          )}
         </View>
-        {combo > 0 && <ComboCallout combo={combo} />}
+        <View pointerEvents="none" style={styles.floorCaption}>
+          <View style={styles.floorLight} />
+          <Text style={styles.floorCaptionText}>LAUNCH LAB · BAY 07</Text>
+          <View style={[styles.floorLight, styles.floorLightRight]} />
+        </View>
+        {assistant && (
+          <RobotMessage message={assistant.message} mood={assistant.mood} />
+        )}
       </View>
-      <PauseOverlay
-        visible={paused}
-        onResume={() => setPaused(false)}
-        onRestart={() => resetLevel(level, levelIndex)}
+      <LevelIntro
+        level={level}
+        onStart={() => setIntroVisible(false)}
+        visible={introVisible}
       />
-      {game.status !== 'playing' && (
+      <PauseOverlay
+        onRestart={() => resetLevel(level, levelIndex)}
+        onResume={() => setPaused(false)}
+        visible={paused}
+      />
+      {visibleStatus !== 'playing' && (
         <ResultOverlay
-          status={game.status}
-          level={level}
           game={game}
-          onRestart={() => resetLevel(level, levelIndex)}
+          level={level}
           onNext={nextLevel}
+          onRestart={() => resetLevel(level, levelIndex)}
+          status={visibleStatus}
         />
       )}
     </SafeAreaView>
@@ -301,16 +461,22 @@ function Hud({
 }>) {
   return (
     <View style={styles.hud}>
-      <View style={styles.hudStat}>
-        <Text style={styles.hudLabel}>LAUNCH</Text>
+      <View
+        accessibilityLabel={`${game.goalProgress} of ${level.goal.target} launches`}
+        style={styles.goalModule}
+      >
+        <GoalRocketIcon />
         <Text style={styles.hudValue}>
-          {game.goalProgress}/{level.goal.target}
+          {game.goalProgress}
+          <Text style={styles.hudValueTarget}>/{level.goal.target}</Text>
         </Text>
       </View>
-      <View style={styles.hudDivider} />
-      <View style={styles.hudStat}>
-        <Text style={styles.hudLabel}>MOVES</Text>
-        <Text style={styles.hudValue}>{game.movesRemaining}</Text>
+      <View
+        accessibilityLabel={`${game.movesRemaining} moves remaining`}
+        style={styles.movesModule}
+      >
+        <MovesDialIcon />
+        <Text style={styles.movesValue}>{game.movesRemaining}</Text>
       </View>
       <Pressable
         accessibilityLabel="Pause game"
@@ -321,43 +487,119 @@ function Hud({
           pressed && styles.controlPressed,
         ]}
       >
-        <View style={styles.pauseBar} />
-        <View style={styles.pauseBar} />
+        <View style={styles.pauseInset}>
+          <View style={styles.pauseBar} />
+          <View style={styles.pauseBar} />
+        </View>
       </Pressable>
     </View>
   );
 }
 
-function ComboCallout({ combo }: Readonly<{ combo: number }>) {
-  const scale = useSharedValue(0.7);
+function ReactorCallout({
+  combo,
+  reducedMotion,
+  staticCapture,
+}: Readonly<{
+  combo: number;
+  reducedMotion: boolean;
+  staticCapture: boolean;
+}>) {
+  const scale = useSharedValue(0.72);
   const opacity = useSharedValue(0);
 
   useEffect(() => {
+    if (staticCapture) {
+      opacity.value = 1;
+      scale.value = 1;
+      return;
+    }
     opacity.value = withSequence(
-      withTiming(1, { duration: 80 }),
-      withTiming(1, { duration: 260 }),
-      withTiming(0, { duration: 180 }),
+      withTiming(1, { duration: reducedMotion ? 0 : 60 }),
+      withTiming(1, { duration: reducedMotion ? 260 : 200 }),
+      withTiming(0, { duration: reducedMotion ? 0 : 100 }),
     );
     scale.value = withSequence(
-      withSpring(1.18 + Math.min(combo, 4) * 0.04, {
-        damping: 8,
-        stiffness: 320,
+      withSpring(1.08 + Math.min(combo, 4) * 0.035, {
+        damping: 10,
+        stiffness: 360,
       }),
-      withTiming(1, { duration: 180, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, {
+        duration: reducedMotion ? 0 : 140,
+        easing: Easing.out(Easing.cubic),
+      }),
     );
-  }, [combo, opacity, scale]);
+  }, [combo, opacity, reducedMotion, scale, staticCapture]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
-    transform: [{ scale: scale.value }, { rotate: '-3deg' }],
+    transform: [{ scale: scale.value }],
   }));
+  const label =
+    combo === 1
+      ? 'ENERGY SYNC'
+      : combo === 2
+        ? 'CHARGE ×2'
+        : combo === 3
+          ? 'REACTOR ×3'
+          : `OVERLOAD ×${combo}`;
 
   return (
-    <Animated.View pointerEvents="none" style={[styles.combo, animatedStyle]}>
-      <Text style={styles.comboText}>
-        {combo > 1 ? `COMBO ×${combo}` : 'MATCH!'}
-      </Text>
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        styles.reactorCallout,
+        combo >= 4 && styles.reactorCalloutOverload,
+        animatedStyle,
+      ]}
+    >
+      <View style={styles.reactorDot} />
+      <Text style={styles.reactorText}>{label}</Text>
+      <View style={styles.reactorDot} />
     </Animated.View>
+  );
+}
+
+function LevelIntro({
+  visible,
+  level,
+  onStart,
+}: Readonly<{
+  visible: boolean;
+  level: ArcadeLevel;
+  onStart: () => void;
+}>) {
+  return (
+    <Modal
+      animationType="fade"
+      onRequestClose={onStart}
+      transparent
+      visible={visible}
+    >
+      <View style={styles.modalBackdrop}>
+        <View style={styles.introPanel}>
+          <View style={styles.introSeal}>
+            <LabSeal size={58} />
+          </View>
+          <Text style={styles.eyebrow}>
+            BAY TEST {String(level.id).padStart(2, '0')}
+          </Text>
+          <Text accessibilityRole="header" style={styles.introTitle}>
+            {level.name.toUpperCase()}
+          </Text>
+          <View style={styles.introRobot}>
+            <LabRobot mood="ready" size={104} />
+          </View>
+          <View style={styles.missionPlate}>
+            <GoalRocketIcon size={34} />
+            <Text style={styles.missionText}>
+              Launch {level.goal.target} modules in {level.moveLimit} moves
+            </Text>
+          </View>
+          <LabButton label="POWER UP" onPress={onStart} primary />
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -379,11 +621,17 @@ function PauseOverlay({
     >
       <View style={styles.modalBackdrop}>
         <View style={styles.modalPanel}>
+          <View style={styles.panelRivetLeft} />
+          <View style={styles.panelRivetRight} />
+          <LabRobot mood="ready" size={82} />
           <Text accessibilityRole="header" style={styles.modalTitle}>
-            PAUSED
+            LAB ON HOLD
           </Text>
-          <ArcadeButton label="RESUME" onPress={onResume} primary />
-          <ArcadeButton label="RESTART LEVEL" onPress={onRestart} />
+          <Text style={styles.modalSubtitle}>
+            The magnetic chamber is safely paused.
+          </Text>
+          <LabButton label="RESUME TEST" onPress={onResume} primary />
+          <LabButton label="RESTART BAY" onPress={onRestart} />
         </View>
       </View>
     </Modal>
@@ -397,42 +645,65 @@ function ResultOverlay({
   onRestart,
   onNext,
 }: Readonly<{
-  status: 'won' | 'lost';
+  status: Exclude<GameStatus, 'playing'>;
   level: ArcadeLevel;
   game: ArcadeGameState;
   onRestart: () => void;
   onNext: () => void;
 }>) {
+  const won = status === 'won';
   return (
     <View style={styles.modalBackdrop}>
-      <View style={styles.modalPanel}>
+      <View
+        style={[
+          styles.modalPanel,
+          won ? styles.winPanel : styles.failurePanel,
+        ]}
+      >
+        <View style={styles.panelRivetLeft} />
+        <View style={styles.panelRivetRight} />
+        <LabRobot mood={won ? 'cheer' : 'oops'} size={96} />
         <Text accessibilityRole="header" style={styles.modalTitle}>
-          {status === 'won' ? 'LEVEL CRUSHED!' : 'OUT OF MOVES'}
+          {won ? 'LAB TEST COMPLETE!' : 'POWER DEPLETED'}
         </Text>
-        <Text style={styles.resultScore}>
-          {game.removed} BLOCKS ·{' '}
-          {game.combo > 0 ? `LAST COMBO ×${game.combo}` : 'NO COMBO'}
+        <Text style={styles.modalSubtitle}>
+          {won
+            ? `${Math.max(game.goalProgress, level.goal.target)} launches calibrated`
+            : 'The modules are ready for another run.'}
         </Text>
-        <ArcadeButton
+        <View style={styles.resultMeter}>
+          <View
+            style={[
+              styles.resultMeterFill,
+              {
+                width: `${Math.min(
+                  100,
+                  (Math.max(game.goalProgress, won ? level.goal.target : 0) /
+                    level.goal.target) *
+                    100,
+                )}%`,
+              },
+            ]}
+          />
+        </View>
+        <LabButton
           label={
-            status === 'won'
+            won
               ? level.id === ARCADE_LEVELS.length
-                ? 'PLAY LEVEL 1'
-                : 'NEXT LEVEL'
+                ? 'RECALIBRATE LEVEL 1'
+                : 'NEXT LAB TEST'
               : 'TRY AGAIN'
           }
-          onPress={status === 'won' ? onNext : onRestart}
+          onPress={won ? onNext : onRestart}
           primary
         />
-        {status === 'won' && (
-          <ArcadeButton label="REPLAY" onPress={onRestart} />
-        )}
+        {won && <LabButton label="REPLAY TEST" onPress={onRestart} />}
       </View>
     </View>
   );
 }
 
-function ArcadeButton({
+function LabButton({
   label,
   onPress,
   primary = false,
@@ -443,19 +714,26 @@ function ArcadeButton({
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [
-        styles.arcadeButton,
-        primary && styles.arcadeButtonPrimary,
+        styles.labButton,
+        primary && styles.labButtonPrimary,
         pressed && styles.controlPressed,
       ]}
     >
-      <Text
+      <View
         style={[
-          styles.arcadeButtonText,
-          primary && styles.arcadeButtonTextPrimary,
+          styles.labButtonFace,
+          primary && styles.labButtonFacePrimary,
         ]}
       >
-        {label}
-      </Text>
+        <Text
+          style={[
+            styles.labButtonText,
+            primary && styles.labButtonTextPrimary,
+          ]}
+        >
+          {label}
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -477,7 +755,8 @@ function createBursts(
         0.5) *
       cellSize,
     y:
-      (blocks.reduce((sum, block) => sum + block.row, 0) / blocks.length + 0.5) *
+      (blocks.reduce((sum, block) => sum + block.row, 0) / blocks.length +
+        0.5) *
       cellSize,
     color: blocks[0].color,
     combo,
@@ -498,164 +777,359 @@ function getInitialLevelIndex() {
   return Math.max(0, Math.min(ARCADE_LEVELS.length - 1, requestedLevel - 1));
 }
 
+function getCaptureCombo() {
+  if (CAPTURE_SCENE === 'combo2') return 2;
+  if (CAPTURE_SCENE === 'combo4') return 4;
+  return 0;
+}
+
+function getCaptureStatus(): GameStatus | null {
+  if (CAPTURE_SCENE === 'victory') return 'won';
+  if (CAPTURE_SCENE === 'failure') return 'lost';
+  return null;
+}
+
+function getCaptureAssistant(): AssistantMoment | null {
+  if (CAPTURE_SCENE === 'combo4') {
+    return { message: 'REACTOR OVERLOAD!', mood: 'cheer' };
+  }
+  return null;
+}
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: arcadeColors.ink,
+    backgroundColor: arcadeColors.labSky,
   },
   screen: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'space-between',
     paddingHorizontal: 8,
-    paddingTop: 8,
-    paddingBottom: 12,
-    backgroundColor: arcadeColors.ink,
+    paddingTop: 6,
+    paddingBottom: 8,
+    backgroundColor: arcadeColors.labSky,
   },
   hud: {
+    zIndex: 20,
     width: '100%',
-    minHeight: 72,
+    minHeight: 74,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    borderBottomWidth: 3,
-    borderBottomColor: '#243C50',
+    gap: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 8,
+    borderRadius: 18,
+    borderWidth: 4,
+    borderColor: arcadeColors.cream,
+    backgroundColor: arcadeColors.ink,
   },
-  hudStat: {
-    minWidth: 88,
-  },
-  hudLabel: {
-    color: '#7FA0B8',
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 1.4,
+  goalModule: {
+    minWidth: 116,
+    height: 54,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingHorizontal: 9,
+    borderRadius: 13,
+    backgroundColor: '#26485A',
+    borderWidth: 2,
+    borderColor: '#4D7888',
   },
   hudValue: {
     color: arcadeColors.cream,
-    fontSize: 25,
-    lineHeight: 30,
+    fontSize: 26,
+    lineHeight: 31,
     fontWeight: '900',
-    letterSpacing: 0.5,
+    letterSpacing: -0.8,
   },
-  hudDivider: {
-    width: 3,
-    height: 36,
-    marginHorizontal: 14,
-    backgroundColor: '#243C50',
+  hudValueTarget: {
+    color: '#9CCDD3',
+    fontSize: 18,
+  },
+  movesModule: {
+    minWidth: 85,
+    height: 54,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 7,
+    borderRadius: 13,
+    backgroundColor: '#26485A',
+    borderWidth: 2,
+    borderColor: '#4D7888',
+  },
+  movesValue: {
+    color: arcadeColors.sun,
+    fontSize: 29,
+    lineHeight: 34,
+    fontWeight: '900',
   },
   pauseButton: {
-    width: 52,
-    height: 52,
+    width: 54,
+    height: 54,
     marginLeft: 'auto',
+    paddingBottom: 5,
+    borderRadius: 15,
+    backgroundColor: arcadeColors.labOrangeDark,
+  },
+  pauseInset: {
+    flex: 1,
     flexDirection: 'row',
     gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#20384C',
-    borderWidth: 2,
-    borderColor: '#385972',
-    borderRadius: 8,
+    borderRadius: 14,
+    backgroundColor: arcadeColors.labOrange,
+    borderWidth: 3,
+    borderColor: '#FFB768',
   },
   pauseBar: {
     width: 6,
     height: 22,
+    borderRadius: 3,
     backgroundColor: arcadeColors.cream,
-    borderRadius: 2,
   },
   controlPressed: {
-    opacity: 0.72,
-    transform: [{ translateY: 2 }],
+    opacity: 0.88,
+    transform: [{ translateY: 3 }, { scale: 0.98 }],
   },
-  levelStrip: {
+  boardStage: {
+    flex: 1,
     width: '100%',
-    minHeight: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+  },
+  floorCaption: {
+    minWidth: 218,
+    height: 28,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 10,
-  },
-  levelNumber: {
-    color: arcadeColors.sun,
-    fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: 1.1,
-  },
-  levelName: {
-    color: '#7FA0B8',
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.7,
-  },
-  combo: {
-    position: 'absolute',
-    top: '42%',
-    paddingHorizontal: 17,
-    paddingVertical: 8,
-    backgroundColor: arcadeColors.sun,
-    borderWidth: 4,
+    justifyContent: 'center',
+    gap: 9,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    borderWidth: 3,
     borderColor: arcadeColors.cream,
-    zIndex: 50,
+    backgroundColor: arcadeColors.ink,
   },
-  comboText: {
-    color: '#4B2D00',
-    fontSize: 25,
+  floorCaptionText: {
+    color: arcadeColors.cream,
+    fontSize: 10,
+    lineHeight: 13,
     fontWeight: '900',
-    letterSpacing: 0.8,
+    letterSpacing: 1,
+  },
+  floorLight: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: arcadeColors.success,
+  },
+  floorLightRight: {
+    backgroundColor: arcadeColors.sun,
+  },
+  reactorCallout: {
+    position: 'absolute',
+    top: 48,
+    minWidth: 154,
+    height: 42,
+    zIndex: 50,
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: 21,
+    borderWidth: 3,
+    borderColor: arcadeColors.electric,
+    backgroundColor: arcadeColors.ink,
+  },
+  reactorCalloutOverload: {
+    borderColor: arcadeColors.sun,
+    backgroundColor: arcadeColors.labOrangeDark,
+  },
+  reactorDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: arcadeColors.electric,
+  },
+  reactorText: {
+    color: arcadeColors.cream,
+    fontSize: 15,
+    lineHeight: 19,
+    fontWeight: '900',
+    letterSpacing: 0.7,
   },
   modalBackdrop: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 100,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    padding: 22,
     backgroundColor: arcadeColors.overlay,
+  },
+  introPanel: {
+    width: '100%',
+    maxWidth: 370,
+    alignItems: 'center',
+    gap: launchLabSpacing.sm,
+    paddingHorizontal: 22,
+    paddingTop: 28,
+    paddingBottom: 22,
+    borderRadius: 25,
+    borderWidth: 6,
+    borderColor: arcadeColors.cream,
+    backgroundColor: arcadeColors.labOrange,
+  },
+  introSeal: {
+    position: 'absolute',
+    top: -30,
+    right: 18,
+  },
+  eyebrow: {
+    color: arcadeColors.ink,
+    fontSize: 12,
+    lineHeight: 15,
+    fontWeight: '900',
+    letterSpacing: 2,
+  },
+  introTitle: {
+    color: arcadeColors.cream,
+    fontSize: 30,
+    lineHeight: 34,
+    fontWeight: '900',
+    textAlign: 'center',
+    letterSpacing: 0.4,
+    textShadowColor: arcadeColors.labOrangeDark,
+    textShadowOffset: { width: 0, height: 3 },
+    textShadowRadius: 0,
+  },
+  introRobot: {
+    height: 105,
+    justifyContent: 'flex-end',
+  },
+  missionPlate: {
+    width: '100%',
+    minHeight: 58,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    borderWidth: 3,
+    borderColor: '#4E7180',
+    backgroundColor: arcadeColors.ink,
+  },
+  missionText: {
+    flex: 1,
+    color: arcadeColors.cream,
+    fontSize: 15,
+    lineHeight: 19,
+    fontWeight: '900',
   },
   modalPanel: {
     width: '100%',
     maxWidth: 360,
-    padding: 24,
-    gap: 14,
-    backgroundColor: '#102538',
-    borderWidth: 4,
-    borderColor: '#34556D',
+    alignItems: 'center',
+    gap: 11,
+    padding: 22,
+    borderRadius: 24,
+    borderWidth: 6,
+    borderColor: arcadeColors.cream,
+    backgroundColor: '#347A8C',
+  },
+  winPanel: {
+    backgroundColor: '#3EA36B',
+  },
+  failurePanel: {
+    backgroundColor: arcadeColors.labOrangeDark,
+  },
+  panelRivetLeft: {
+    position: 'absolute',
+    left: 13,
+    top: 13,
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    backgroundColor: arcadeColors.sun,
+    borderWidth: 2,
+    borderColor: arcadeColors.ink,
+  },
+  panelRivetRight: {
+    position: 'absolute',
+    right: 13,
+    top: 13,
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    backgroundColor: arcadeColors.sun,
+    borderWidth: 2,
+    borderColor: arcadeColors.ink,
   },
   modalTitle: {
-    marginBottom: 8,
     color: arcadeColors.cream,
-    fontSize: 29,
+    fontSize: 27,
+    lineHeight: 31,
     fontWeight: '900',
     textAlign: 'center',
-    letterSpacing: 0.8,
+    letterSpacing: 0.5,
   },
-  resultScore: {
-    marginBottom: 8,
-    color: '#9EB8CA',
-    fontSize: 13,
+  modalSubtitle: {
+    marginBottom: 4,
+    color: arcadeColors.cream,
+    fontSize: 14,
+    lineHeight: 19,
     fontWeight: '800',
     textAlign: 'center',
-    letterSpacing: 0.6,
   },
-  arcadeButton: {
-    minHeight: 54,
+  resultMeter: {
+    width: '100%',
+    height: 16,
+    marginBottom: 5,
+    padding: 3,
+    borderRadius: 8,
+    backgroundColor: arcadeColors.ink,
+  },
+  resultMeterFill: {
+    height: '100%',
+    borderRadius: 5,
+    backgroundColor: arcadeColors.sun,
+  },
+  labButton: {
+    width: '100%',
+    minHeight: 57,
+    paddingBottom: 6,
+    borderRadius: 14,
+    backgroundColor: arcadeColors.inkDeep,
+  },
+  labButtonPrimary: {
+    backgroundColor: arcadeColors.labOrangeDark,
+  },
+  labButtonFace: {
+    flex: 1,
+    minHeight: 51,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#1E3A50',
+    borderRadius: 13,
     borderWidth: 3,
-    borderColor: '#41647C',
+    borderColor: '#6A93A1',
+    backgroundColor: arcadeColors.ink,
   },
-  arcadeButtonPrimary: {
+  labButtonFacePrimary: {
+    borderColor: '#FFF0A8',
     backgroundColor: arcadeColors.sun,
-    borderColor: '#FFE58D',
-    borderBottomColor: arcadeColors.sunDark,
-    borderBottomWidth: 7,
   },
-  arcadeButtonText: {
+  labButtonText: {
     color: arcadeColors.cream,
-    fontSize: 16,
+    fontSize: 15,
+    lineHeight: 19,
     fontWeight: '900',
     letterSpacing: 0.8,
   },
-  arcadeButtonTextPrimary: {
-    color: '#4B2D00',
+  labButtonTextPrimary: {
+    color: arcadeColors.ink,
   },
 });

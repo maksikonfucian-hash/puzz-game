@@ -3,6 +3,7 @@ import {
   getBackAction,
   isSessionCurrent,
   remainingGoal,
+  shouldStartVictory,
   shouldPauseForAppState,
   toggleFeedbackPreference,
 } from '../src/arcade/session';
@@ -44,6 +45,14 @@ describe('arcade session policy', () => {
     expect(isSessionCurrent(4, 4, true)).toBe(true);
     expect(isSessionCurrent(4, 5, true)).toBe(false);
     expect(isSessionCurrent(4, 4, false)).toBe(false);
+  });
+
+  test('victory orchestration starts once for each completed session', () => {
+    expect(shouldStartVictory('playing', 4, null)).toBe(false);
+    expect(shouldStartVictory('won', 4, null)).toBe(true);
+    expect(shouldStartVictory('won', 4, 4)).toBe(false);
+    expect(shouldStartVictory('won', 5, 4)).toBe(true);
+    expect(shouldStartVictory('lost', 5, 4)).toBe(false);
   });
 
   test('sound and haptics toggle independently without mutating the source', () => {

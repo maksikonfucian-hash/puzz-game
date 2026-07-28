@@ -51,6 +51,7 @@ import {
   getBackAction,
   isSessionCurrent,
   remainingGoal,
+  shouldStartVictory,
   shouldPauseForAppState,
   toggleFeedbackPreference,
 } from './session';
@@ -204,29 +205,32 @@ export default function ArcadeSliceApp() {
       setCelebration('idle');
       return;
     }
-    if (victoryEpoch.current === epoch) return;
+    if (!shouldStartVictory(game.status, epoch, victoryEpoch.current)) return;
     victoryEpoch.current = epoch;
     const prefersReducedMotion = reducedMotionRef.current;
-    const reactionDelay = prefersReducedMotion ? 0 : 480;
-    const sweepDelay = prefersReducedMotion ? 0 : 880;
-    const robotDelay = prefersReducedMotion ? 0 : 1330;
+    const reactionDuration = prefersReducedMotion ? 0 : 480;
+    const sweepDuration = prefersReducedMotion ? 0 : 400;
+    const robotDuration = prefersReducedMotion ? 0 : 450;
+    let robotTimer: ReturnType<typeof setTimeout> | undefined;
+    let resultTimer: ReturnType<typeof setTimeout> | undefined;
     setCelebration('react');
     const sweepTimer = setTimeout(
-      () => setCelebration('sweep'),
-      reactionDelay,
-    );
-    const robotTimer = setTimeout(
-      () => setCelebration('robot'),
-      sweepDelay,
-    );
-    const resultTimer = setTimeout(
-      () => setCelebration('result'),
-      robotDelay,
+      () => {
+        setCelebration('sweep');
+        robotTimer = setTimeout(() => {
+          setCelebration('robot');
+          resultTimer = setTimeout(
+            () => setCelebration('result'),
+            robotDuration,
+          );
+        }, sweepDuration);
+      },
+      reactionDuration,
     );
     return () => {
       clearTimeout(sweepTimer);
-      clearTimeout(robotTimer);
-      clearTimeout(resultTimer);
+      if (robotTimer) clearTimeout(robotTimer);
+      if (resultTimer) clearTimeout(resultTimer);
     };
   }, [epoch, game.status]);
 
@@ -1394,8 +1398,8 @@ const styles = StyleSheet.create({
   },
   victorySubtitle: {
     color: arcadeColors.electric,
-    fontSize: 18,
-    lineHeight: 22,
+    fontSize: 15,
+    lineHeight: 19,
     fontWeight: '900',
   },
   replayButton: {

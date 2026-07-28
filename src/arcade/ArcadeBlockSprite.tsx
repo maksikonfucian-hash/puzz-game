@@ -314,8 +314,8 @@ export const ArcadeBlockSprite = memo(function ArcadeBlockSprite({
           {
             width: blockSize,
             height: blockSize,
-              backgroundColor: palette.edge,
-              borderRadius: familyRadius(block.color, blockSize),
+            backgroundColor: palette.edge,
+            borderRadius: familyRadius(block.color, blockSize),
           },
         ]}
       >

@@ -54,6 +54,14 @@ export function isSessionCurrent(
   return mounted && activeRun === currentRun;
 }
 
+export function shouldStartVictory(
+  status: GameStatus,
+  epoch: number,
+  completedEpoch: number | null,
+): boolean {
+  return status === 'won' && epoch !== completedEpoch;
+}
+
 export function remainingGoal(target: number, progress: number): number {
   return Math.max(0, target - progress);
 }

@@ -24,6 +24,7 @@
       "bundleIdentifier": "com.arrowpuzzlegame.app"
     },
     "plugins": [
+      "./plugins/with-launch-lab-splash",
       [
         "expo-audio",
         {

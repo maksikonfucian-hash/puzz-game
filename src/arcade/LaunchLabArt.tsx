@@ -128,27 +128,49 @@ export function MovesDialIcon({
   );
 }
 
+export type RobotState =
+  | 'neutral'
+  | 'teaching'
+  | 'excited'
+  | 'overload'
+  | 'victory'
+  | 'failure';
+
 export function LabRobot({
-  mood,
+  state,
   size = 86,
 }: Readonly<{
-  mood: 'ready' | 'cheer' | 'oops' | 'alert';
+  state: RobotState;
   size?: number;
 }>) {
   const mouth =
-    mood === 'cheer'
+    state === 'victory' || state === 'excited'
       ? 'M22 42c4 5 12 5 16 0'
-      : mood === 'oops'
+      : state === 'failure'
         ? 'M24 45c3-3 9-3 12 0'
-        : mood === 'alert'
+        : state === 'overload'
           ? 'M25 43h10'
           : 'M24 42c3 3 9 3 12 0';
   const eyeColor =
-    mood === 'alert' ? arcadeColors.danger : arcadeColors.electric;
+    state === 'overload'
+      ? arcadeColors.danger
+      : state === 'teaching'
+        ? arcadeColors.sun
+        : arcadeColors.electric;
+  const armPath =
+    state === 'teaching'
+      ? 'M15 31 7 25m42 5 8 6'
+      : state === 'victory' || state === 'excited'
+        ? 'M15 31 7 22m42 9 8-9'
+        : state === 'overload'
+          ? 'M15 31 5 31m44 0h10'
+          : state === 'failure'
+            ? 'M15 32 8 42m41-10 7 10'
+            : 'M15 31 7 37m42-6 8 6';
 
   return (
     <Svg
-      accessibilityLabel={`Robot lab assistant, ${mood}`}
+      accessibilityLabel={`Robot lab assistant, ${state}`}
       height={size}
       viewBox="0 0 64 72"
       width={size}
@@ -159,7 +181,18 @@ export function LabRobot({
         strokeLinecap="round"
         strokeWidth="4"
       />
-      <Circle cx="32" cy="4" fill={arcadeColors.sun} r="3" />
+      <Circle
+        cx="32"
+        cy="4"
+        fill={
+          state === 'overload'
+            ? arcadeColors.danger
+            : state === 'victory'
+              ? arcadeColors.success
+              : arcadeColors.sun
+        }
+        r="3"
+      />
       <Path
         d="M15 19c0-5 4-8 9-8h16c5 0 9 3 9 8v31c0 6-5 10-10 10H25c-5 0-10-4-10-10Z"
         fill="#F5EFE0"
@@ -174,8 +207,18 @@ export function LabRobot({
         x="16.5"
         y="21"
       />
-      <Circle cx="25" cy="31" fill={eyeColor} r={mood === 'alert' ? 4 : 3} />
-      <Circle cx="39" cy="31" fill={eyeColor} r={mood === 'alert' ? 4 : 3} />
+      <Circle
+        cx="25"
+        cy="31"
+        fill={eyeColor}
+        r={state === 'overload' ? 4 : 3}
+      />
+      <Circle
+        cx="39"
+        cy="31"
+        fill={eyeColor}
+        r={state === 'overload' ? 4 : 3}
+      />
       <Path
         d={mouth}
         fill="none"
@@ -184,7 +227,7 @@ export function LabRobot({
         strokeWidth="2.5"
       />
       <Path
-        d="M15 30 7 36m42-6 8 6M24 60l-4 8m20-8 4 8"
+        d={`${armPath}M24 60l-4 8m20-8 4 8`}
         stroke={arcadeColors.ink}
         strokeLinecap="round"
         strokeWidth="4"
@@ -207,18 +250,63 @@ export function LabRobot({
 
 export function RobotMessage({
   message,
-  mood,
+  state,
 }: Readonly<{
   message: string;
-  mood: 'ready' | 'cheer' | 'oops' | 'alert';
+  state: RobotState;
 }>) {
   return (
     <View pointerEvents="none" style={styles.robotMessage}>
-      <LabRobot mood={mood} size={68} />
+      <LabRobot size={68} state={state} />
       <View style={styles.speech}>
         <Text style={styles.speechText}>{message}</Text>
       </View>
     </View>
+  );
+}
+
+export function BrandSplash({
+  visible,
+}: Readonly<{ visible: boolean }>) {
+  const opacity = useSharedValue(visible ? 1 : 0);
+  const lift = useSharedValue(visible ? 0 : 10);
+
+  useEffect(() => {
+    opacity.value = withTiming(visible ? 1 : 0, {
+      duration: visible ? 140 : 240,
+      easing: Easing.out(Easing.cubic),
+    });
+    lift.value = withTiming(visible ? 0 : -10, {
+      duration: 240,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [lift, opacity, visible]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ translateY: lift.value }],
+  }));
+
+  return (
+    <Animated.View
+      accessibilityLabel="Launch Lab"
+      pointerEvents={visible ? 'auto' : 'none'}
+      style={[styles.brandSplash, animatedStyle]}
+    >
+      <View style={styles.brandOrbit}>
+        <View style={styles.brandOrbitRing} />
+        <View style={styles.brandRobot}>
+          <LabRobot size={142} state="excited" />
+        </View>
+      </View>
+      <Text style={styles.brandLaunch}>LAUNCH</Text>
+      <Text style={styles.brandLab}>LAB</Text>
+      <View style={styles.brandUnderline}>
+        <View style={styles.brandUnderlineDot} />
+        <View style={styles.brandUnderlineBar} />
+        <View style={styles.brandUnderlineDot} />
+      </View>
+    </Animated.View>
   );
 }
 
@@ -243,6 +331,64 @@ export function LabSeal({ size = 54 }: Readonly<{ size?: number }>) {
 }
 
 const styles = StyleSheet.create({
+  brandSplash: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 200,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: arcadeColors.labSky,
+  },
+  brandOrbit: {
+    width: 198,
+    height: 176,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandOrbitRing: {
+    position: 'absolute',
+    width: 190,
+    height: 78,
+    borderRadius: 50,
+    borderWidth: 10,
+    borderColor: arcadeColors.sun,
+    transform: [{ rotate: '-12deg' }],
+  },
+  brandRobot: {
+    paddingTop: 15,
+  },
+  brandLaunch: {
+    marginTop: 8,
+    color: arcadeColors.ink,
+    fontSize: 47,
+    lineHeight: 48,
+    fontWeight: '900',
+    letterSpacing: 1,
+  },
+  brandLab: {
+    color: arcadeColors.coral,
+    fontSize: 59,
+    lineHeight: 60,
+    fontWeight: '900',
+    letterSpacing: 9,
+  },
+  brandUnderline: {
+    marginTop: 13,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+  },
+  brandUnderlineBar: {
+    width: 96,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: arcadeColors.ink,
+  },
+  brandUnderlineDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: arcadeColors.sun,
+  },
   sky: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: arcadeColors.labSky,

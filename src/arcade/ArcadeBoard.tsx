@@ -1,5 +1,5 @@
 import React, { memo, useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -36,6 +36,8 @@ type Props = Readonly<{
   commands: Readonly<Record<string, BlockCommand>>;
   bursts: readonly Burst[];
   combo: number;
+  celebration: 'idle' | 'react' | 'sweep' | 'robot' | 'result';
+  staticCelebration: boolean;
   disabled: boolean;
   reducedMotion: boolean;
   onBlockPress: (blockId: string) => void;
@@ -48,6 +50,8 @@ export const ArcadeBoard = memo(function ArcadeBoard({
   commands,
   bursts,
   combo,
+  celebration,
+  staticCelebration,
   disabled,
   reducedMotion,
   onBlockPress,
@@ -56,6 +60,7 @@ export const ArcadeBoard = memo(function ArcadeBoard({
   const height = cellSize * BOARD_ROWS;
   const energy = useSharedValue(0);
   const impulse = useSharedValue(0);
+  const sweep = useSharedValue(0);
 
   useEffect(() => {
     if (combo < 2) {
@@ -78,6 +83,40 @@ export const ArcadeBoard = memo(function ArcadeBoard({
     }
   }, [combo, energy, impulse, reducedMotion]);
 
+  useEffect(() => {
+    if (celebration === 'react') {
+      energy.value = withSequence(
+        withTiming(0.95, { duration: reducedMotion ? 0 : 90 }),
+        withTiming(0.3, { duration: reducedMotion ? 0 : 260 }),
+      );
+      if (!reducedMotion) {
+        impulse.value = withSequence(
+          withTiming(0.7, { duration: 45 }),
+          withTiming(-0.45, { duration: 55 }),
+          withTiming(0, { duration: 90 }),
+        );
+      }
+    }
+    if (celebration === 'sweep') {
+      sweep.value = 0;
+      if (staticCelebration) {
+        sweep.value = 0.5;
+        return;
+      }
+      sweep.value = withTiming(1, {
+        duration: reducedMotion ? 0 : 420,
+        easing: Easing.inOut(Easing.cubic),
+      });
+    }
+  }, [
+    celebration,
+    energy,
+    impulse,
+    reducedMotion,
+    staticCelebration,
+    sweep,
+  ]);
+
   const frameStyle = useAnimatedStyle(() => ({
     transform: [
       { translateX: impulse.value * 4 },
@@ -87,19 +126,23 @@ export const ArcadeBoard = memo(function ArcadeBoard({
   const glowStyle = useAnimatedStyle(() => ({
     opacity: 0.18 + energy.value * 0.72,
   }));
+  const sweepStyle = useAnimatedStyle(() => ({
+    opacity: celebration === 'sweep' ? 0.5 : 0,
+    transform: [{ translateX: (sweep.value * 2 - 1) * width }],
+  }));
 
   return (
     <Animated.View
       accessibilityLabel="7 by 9 magnetic launch chamber"
       style={[
         styles.machine,
-        { width: width + 24, height: height + 44 },
+        { width: width + 16, height: height + 34 },
         frameStyle,
       ]}
     >
       <View style={styles.chamberCap}>
         <View style={styles.statusLamp} />
-        <Text style={styles.chamberLabel}>MAGNETIC LAUNCH CHAMBER</Text>
+        <View style={[styles.statusLamp, styles.statusLampCenter]} />
         <View style={[styles.statusLamp, styles.statusLampActive]} />
       </View>
       <View style={styles.frameRailLeft}>
@@ -116,6 +159,10 @@ export const ArcadeBoard = memo(function ArcadeBoard({
         <Animated.View
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, styles.energyWash, glowStyle]}
+        />
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.celebrationSweep, sweepStyle]}
         />
         {blocks.map((block) => (
           <ArcadeBlockSprite
@@ -206,39 +253,37 @@ function FrameBolts() {
 
 const styles = StyleSheet.create({
   machine: {
-    paddingHorizontal: 12,
-    paddingTop: 32,
-    paddingBottom: 12,
-    borderRadius: 20,
-    borderWidth: 4,
-    borderColor: arcadeColors.cream,
+    paddingHorizontal: 8,
+    paddingTop: 24,
+    paddingBottom: 8,
+    borderRadius: 15,
+    borderWidth: 2,
+    borderColor: '#D98746',
     backgroundColor: arcadeColors.labOrange,
   },
   chamberCap: {
     position: 'absolute',
-    left: 16,
-    right: 16,
-    top: 4,
-    height: 27,
+    left: '50%',
+    marginLeft: -33,
+    top: 5,
+    width: 66,
+    height: 15,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
-    borderRadius: 8,
-    backgroundColor: arcadeColors.ink,
-  },
-  chamberLabel: {
-    color: arcadeColors.cream,
-    fontSize: 9,
-    lineHeight: 12,
-    fontWeight: '900',
-    letterSpacing: 0.8,
+    gap: 8,
+    borderRadius: 6,
+    backgroundColor: '#274A58',
+    opacity: 0.78,
   },
   statusLamp: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
+    width: 5,
+    height: 5,
+    borderRadius: 3,
     backgroundColor: arcadeColors.sun,
+  },
+  statusLampCenter: {
+    backgroundColor: arcadeColors.boardGlow,
   },
   statusLampActive: {
     backgroundColor: arcadeColors.success,
@@ -246,29 +291,29 @@ const styles = StyleSheet.create({
   frameRailLeft: {
     position: 'absolute',
     left: 2,
-    top: 42,
-    bottom: 16,
-    width: 10,
-    borderRadius: 5,
+    top: 31,
+    bottom: 11,
+    width: 6,
+    borderRadius: 3,
     backgroundColor: arcadeColors.labOrangeDark,
   },
   frameRailRight: {
     position: 'absolute',
     right: 2,
-    top: 42,
-    bottom: 16,
-    width: 10,
-    borderRadius: 5,
+    top: 31,
+    bottom: 11,
+    width: 6,
+    borderRadius: 3,
     backgroundColor: arcadeColors.labOrangeDark,
   },
   bolt: {
     position: 'absolute',
     left: 2,
     top: 12,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: arcadeColors.cream,
+    width: 3,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: '#F1B073',
   },
   boltMiddle: {
     top: '49%',
@@ -279,13 +324,22 @@ const styles = StyleSheet.create({
   },
   board: {
     backgroundColor: arcadeColors.board,
-    borderRadius: 10,
-    borderWidth: 3,
+    borderRadius: 8,
+    borderWidth: 2,
     borderColor: arcadeColors.inkDeep,
     overflow: 'hidden',
   },
   energyWash: {
     backgroundColor: arcadeColors.boardGlow,
+  },
+  celebrationSweep: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: '50%',
+    width: 42,
+    backgroundColor: arcadeColors.electric,
+    zIndex: 8,
   },
   launchGate: {
     position: 'absolute',
@@ -318,7 +372,7 @@ const styles = StyleSheet.create({
     width: 4,
     borderRadius: 2,
     backgroundColor: arcadeColors.boardRidge,
-    opacity: 0.28,
+    opacity: 0.14,
   },
   guideDash: {
     position: 'absolute',
@@ -341,7 +395,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: 2,
     backgroundColor: arcadeColors.boardRidge,
-    opacity: 0.34,
+    opacity: 0.16,
   },
   horizontalRidge: {
     position: 'absolute',
@@ -349,7 +403,7 @@ const styles = StyleSheet.create({
     right: 0,
     height: 2,
     backgroundColor: arcadeColors.boardRidge,
-    opacity: 0.34,
+    opacity: 0.16,
   },
   magnetShelf: {
     position: 'absolute',

@@ -5,8 +5,9 @@
 Launch Lab presents the 7x9 arcade puzzle as a playful toy-rocket laboratory.
 Every surface belongs to one material family: warm molded plastic, cream safety
 trim, dark teal machinery, and bright status lighting. Gameplay stays visually
-dominant; the laboratory explains empty board space as a functional launch
-shaft rather than decorative void.
+dominant. Levels 1–3 use five populated rows so the launch chamber reads as a
+toy playfield from the first store screenshot, while the remaining rows still
+communicate launch distance.
 
 ## Palette
 
@@ -48,9 +49,9 @@ The system uses the platform sans-serif in heavy weights only; no third-party
 font is bundled.
 
 - Display: 27–30, weight 900, tight tracking.
-- HUD numerals: 26–29, weight 900.
+- HUD numerals: 26–34, weight 900.
 - Control text: 15, weight 900, `0.8` tracking.
-- Machine labels: 9–12, weight 900, wide tracking.
+- Machine labels: 9–12, weight 900, wide tracking, used only when meaningful.
 - Body/support copy: 13–15, weight 800–900.
 
 Text is short, high-contrast, and sentence case only where the robot speaks.
@@ -61,20 +62,23 @@ Persistent `LEVEL 01` and level-name footer labels are not used.
 Base spacing units are 4, 8, 12, 16, 24, and 32.
 
 - Interactive targets are at least 48 dp.
-- The board frame is 24 dp wider than its 7-column interior.
-- Major panels use 20–25 dp corner radii and 4–6 dp cream trim.
-- Module corners scale with the cell (`20–24%` radius), keeping the same toy
+- The refined board frame is 16 dp wider than its 7-column interior.
+- Modal surfaces use 20–25 dp corner radii; persistent HUD elements do not
+  nest card surfaces.
+- Module corners scale with the cell (`14–17%` radius), keeping the same toy
   construction from 38 through 54 dp cells.
 - Capsules are reserved for in-world indicator hardware. Application-style
   rows of pills are prohibited.
 
 ## Board and level framing
 
-- The 7x9 board is a magnetic launch chamber with thick side rails, rivets,
+- The 7x9 board is a magnetic launch chamber with restrained side rails, rivets,
   launch gate, seven guide rails, and a magnetic floor.
-- Early-level empty rows are readable launch distance. Guide rails, altitude
-  dashes, the gate, and the magnetic floor give that space purpose without
-  changing block positions, solver state, or level data.
+- Levels 1–3 begin with five visible module rows, no initial match, and short
+  solver minima. Empty launch rows remain functional rather than decorative.
+- The persistent chamber title plate and decorative bottom BAY panel are
+  removed. A compact three-lamp cap carries the machinery tier without
+  competing with modules.
 - Level 10 uses the exact same geometry and material rules; its increased
   density is expressed through module mass, not a separate skin.
 
@@ -82,7 +86,7 @@ Base spacing units are 4, 8, 12, 16, 24, and 32.
 
 | State | Visual behavior |
 | --- | --- |
-| Idle | full material stack, integrated arrow plate, unique marking |
+| Idle | authored side tabs, compact bevel stack, integrated octagonal arrow plate, unique marking |
 | Pressed | 0.91 squash over 80 ms |
 | Blocked impact | directional compression, short displacement, physical spark/bumper contact, spring return |
 | Launch | directional squash followed by accelerated travel and compact exhaust |
@@ -125,10 +129,25 @@ feedback.
 
 ## Robot usage
 
-The original robot lab assistant appears only for level intro, the first
-tutorial response, major combo, victory, and failure. Runtime messages are
-anchored above the chamber and do not overlap active cells. The robot never
-pauses ordinary play.
+The original robot lab assistant uses one chassis and six authored states:
+neutral, teaching, excited, overload, victory, and failure. Antenna light,
+eyes, mouth, and arm pose change while its silhouette and materials stay
+constant. It appears only for startup/intro, the first tutorial response,
+major combo, victory, and failure. Runtime messages are anchored above the
+chamber and do not overlap active cells.
+
+## Startup and result flow
+
+- The user-facing name is **Launch Lab**; Android package identity remains
+  `com.arrowpuzzlegame.app`.
+- Native and in-app splash surfaces use the same flat cyan, ink, coral, cream,
+  and sun palette. They contain no update/debug status copy.
+- Splash fades directly into the level intro. The primary intro action is
+  `PLAY`.
+- Victory is staged as board reaction, chamber-light sweep, robot response,
+  then a fixed 136 dp bottom reveal.
+- The first three victory stages keep the full board visible. The final reveal
+  keeps most of the board visible and exposes one primary `NEXT` action.
 
 ## Accessibility
 

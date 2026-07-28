@@ -285,13 +285,35 @@ export const ArcadeBlockSprite = memo(function ArcadeBlockSprite({
         ]}
       />
       <View
+        pointerEvents="none"
+        style={[
+          styles.moduleWing,
+          styles.moduleWingLeft,
+          {
+            height: blockSize * 0.4,
+            backgroundColor: palette.edge,
+          },
+        ]}
+      />
+      <View
+        pointerEvents="none"
+        style={[
+          styles.moduleWing,
+          styles.moduleWingRight,
+          {
+            height: blockSize * 0.4,
+            backgroundColor: palette.edge,
+          },
+        ]}
+      />
+      <View
         style={[
           styles.shell,
           {
             width: blockSize,
             height: blockSize,
             backgroundColor: palette.edge,
-            borderRadius: blockSize * 0.24,
+            borderRadius: blockSize * 0.17,
           },
         ]}
       >
@@ -301,7 +323,7 @@ export const ArcadeBlockSprite = memo(function ArcadeBlockSprite({
             {
               backgroundColor: palette.face,
               borderColor: palette.highlight,
-              borderRadius: blockSize * 0.2,
+              borderRadius: blockSize * 0.14,
             },
           ]}
         >
@@ -310,7 +332,7 @@ export const ArcadeBlockSprite = memo(function ArcadeBlockSprite({
               styles.topBevel,
               {
                 backgroundColor: palette.highlight,
-                height: Math.max(5, blockSize * 0.13),
+                height: Math.max(4, blockSize * 0.09),
               },
             ]}
           />
@@ -384,38 +406,31 @@ function ModuleFace({
       width={blockSize}
     >
       <SecondaryMarking color={palette.ink} kind={palette.marking} />
-      <Circle
-        cx="32"
-        cy="32"
-        fill={palette.edge}
-        opacity="0.3"
-        r="20"
-      />
-      <Circle
-        cx="32"
-        cy="30"
+      <Path
+        d="M18 13h28l8 9v19l-8 9H18l-8-9V22Z"
         fill="#FFF6D9"
-        r="18"
         stroke={palette.ink}
-        strokeWidth="3"
+        strokeLinejoin="round"
+        strokeWidth="2.5"
       />
-      <Circle
-        cx="32"
-        cy="28"
-        fill="#FFFFFF"
-        opacity="0.48"
-        r="13"
+      <Path
+        d="M18 17h27l5 6"
+        fill="none"
+        opacity="0.55"
+        stroke="#FFFFFF"
+        strokeLinecap="round"
+        strokeWidth="3"
       />
       <G origin="32,30" rotation={rotation}>
         <Path
-          d="M28 42V27h-8l12-14 12 14h-8v15Z"
+          d="M27 47V28H17l15-17 15 17H37v19Z"
           fill={palette.ink}
           stroke={palette.ink}
           strokeLinejoin="round"
           strokeWidth="2"
         />
         <Path
-          d="m32 17 7 8h-5v11"
+          d="m32 16 8 9h-6v15"
           fill="none"
           opacity="0.23"
           stroke="#FFFFFF"
@@ -580,6 +595,22 @@ const styles = StyleSheet.create({
   shell: {
     paddingBottom: 5,
     paddingHorizontal: 2,
+    zIndex: 2,
+  },
+  moduleWing: {
+    position: 'absolute',
+    top: '31%',
+    width: 7,
+    borderRadius: 3,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.18)',
+    zIndex: 1,
+  },
+  moduleWingLeft: {
+    left: 0,
+  },
+  moduleWingRight: {
+    right: 0,
   },
   body: {
     flex: 1,

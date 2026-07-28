@@ -27,7 +27,12 @@ The arcade slice now uses the Launch Lab production system: a warm toy-rocket
 laboratory, physical magnetic launch chamber, five marked rocket-module
 families, large integrated direction plates, local exhaust and energy effects,
 an in-world combo reactor, and a small robot assistant for milestone moments.
-Gameplay rules and all ten level definitions are unchanged.
+The focused art-refinement pass turns Level 1 into the hero composition:
+Levels 1–3 now open with five populated rows, the frame and HUD are lighter,
+the display name and startup are branded as Launch Lab, module silhouettes are
+more authored, and victory unfolds in four in-world stages. Core launch,
+gravity, match, and cascade rules remain unchanged; every edited level is
+solver validated.
 
 The visual system and accessibility rules are documented in
 [`artifacts/launch-lab/visual-bible.md`](artifacts/launch-lab/visual-bible.md).
@@ -35,6 +40,9 @@ Asset provenance and performance constraints are documented in
 [`artifacts/launch-lab/asset-provenance.md`](artifacts/launch-lab/asset-provenance.md)
 and
 [`artifacts/launch-lab/performance-notes.md`](artifacts/launch-lab/performance-notes.md).
+Refinement screenshots, the unedited Level 1 video, before/after comparison,
+performance sample, and full validation are indexed in
+[`artifacts/launch-lab-refinement/README.md`](artifacts/launch-lab-refinement/README.md).
 
 ## Run locally
 

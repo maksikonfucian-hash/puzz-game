@@ -1,9 +1,14 @@
 {
   "expo": {
-    "name": "Arrow Puzzle Game",
+    "name": "Launch Lab",
     "slug": "arrow-puzzle-game",
     "version": "1.0.0",
     "icon": "./src/assets/app-icon.png",
+    "splash": {
+      "image": "./src/arcade/assets/launch-lab-splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#66CFE3"
+    },
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,

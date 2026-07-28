@@ -35,12 +35,13 @@ import {
   preloadArcadeFeedback,
 } from './feedback';
 import {
+  BrandSplash,
   GoalRocketIcon,
   LabRobot,
   LabSeal,
   LaunchLabBackdrop,
-  MovesDialIcon,
   RobotMessage,
+  type RobotState,
 } from './LaunchLabArt';
 import { ARCADE_LEVELS } from './levels';
 import {
@@ -65,11 +66,11 @@ const CAPTURE_AUTOPLAY =
   process.env.EXPO_PUBLIC_ARCADE_CAPTURE_AUTOPLAY === '1';
 const CAPTURE_ROUTES: Readonly<Record<number, readonly string[]>> = {
   1: [
-    'l1-c0-d0',
-    'l1-c1-d2',
-    'l1-c2-d2',
-    'l1-c3-d2',
-    'l1-c4-d2',
+    'l1-c1-d0',
+    'l1-c4-d4',
+    'l1-c5-d4',
+    'l1-c6-d4',
+    'l1-c0-d4',
   ],
   10: [
     'l10-c0-d0',
@@ -87,15 +88,17 @@ const CAPTURE_ROUTES: Readonly<Record<number, readonly string[]>> = {
 
 type AssistantMoment = Readonly<{
   message: string;
-  mood: 'ready' | 'cheer' | 'oops' | 'alert';
+  state: RobotState;
 }>;
+
+type CelebrationStage = 'idle' | 'react' | 'sweep' | 'robot' | 'result';
 
 export default function ArcadeSliceApp() {
   const { width, height } = useWindowDimensions();
   const [reducedMotion, setReducedMotion] = useState(false);
   const [levelIndex, setLevelIndex] = useState(INITIAL_LEVEL_INDEX);
   const level = ARCADE_LEVELS[levelIndex];
-  const [game, setGame] = useState(() => createGameState(level));
+  const [game, setGame] = useState(() => createInitialGame(level));
   const [visualBlocks, setVisualBlocks] = useState(game.blocks);
   const [commands, setCommands] = useState<Record<string, BlockCommand>>({});
   const [bursts, setBursts] = useState<readonly Burst[]>([]);
@@ -103,6 +106,12 @@ export default function ArcadeSliceApp() {
   const [paused, setPaused] = useState(CAPTURE_SCENE === 'pause');
   const [introVisible, setIntroVisible] = useState(
     CAPTURE_SCENE ? CAPTURE_SCENE === 'intro' : true,
+  );
+  const [celebration, setCelebration] = useState<CelebrationStage>(
+    getInitialCelebration,
+  );
+  const [startupVisible, setStartupVisible] = useState(
+    CAPTURE_SCENE === 'splash' || CAPTURE_SCENE === '',
   );
   const [assistant, setAssistant] = useState<AssistantMoment | null>(
     getCaptureAssistant,
@@ -150,6 +159,44 @@ export default function ArcadeSliceApp() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!startupVisible || CAPTURE_SCENE === 'splash') return;
+    const startupTimer = setTimeout(
+      () => setStartupVisible(false),
+      reducedMotion ? 420 : 980,
+    );
+    return () => clearTimeout(startupTimer);
+  }, [reducedMotion, startupVisible]);
+
+  useEffect(() => {
+    if (CAPTURE_SCENE.startsWith('victory')) return;
+    if (game.status !== 'won') {
+      setCelebration('idle');
+      return;
+    }
+    const reactionDelay = reducedMotion ? 0 : 360;
+    const sweepDelay = reducedMotion ? 0 : 820;
+    const robotDelay = reducedMotion ? 0 : 1320;
+    setCelebration('react');
+    const sweepTimer = setTimeout(
+      () => setCelebration('sweep'),
+      reactionDelay,
+    );
+    const robotTimer = setTimeout(
+      () => setCelebration('robot'),
+      sweepDelay,
+    );
+    const resultTimer = setTimeout(
+      () => setCelebration('result'),
+      robotDelay,
+    );
+    return () => {
+      clearTimeout(sweepTimer);
+      clearTimeout(robotTimer);
+      clearTimeout(resultTimer);
+    };
+  }, [game.status, reducedMotion]);
+
   const showAssistant = useCallback(
     (moment: AssistantMoment, duration = 1200) => {
       if (assistantTimer.current) clearTimeout(assistantTimer.current);
@@ -174,6 +221,7 @@ export default function ArcadeSliceApp() {
       setPaused(false);
       setLocked(false);
       setAssistant(null);
+      setCelebration('idle');
       setIntroVisible(showIntro);
       setEpoch((current) => current + 1);
     },
@@ -214,7 +262,7 @@ export default function ArcadeSliceApp() {
       playArcadeFeedback(step.combo > 1 ? 'combo' : 'match', step.combo);
       if (step.combo >= 4) {
         showAssistant(
-          { message: 'REACTOR OVERLOAD!', mood: 'cheer' },
+          { message: 'REACTOR OVERLOAD!', state: 'overload' },
           900,
         );
       }
@@ -247,7 +295,7 @@ export default function ArcadeSliceApp() {
         tutorialShown.current = true;
         showAssistant({
           message: 'NICE! CLEAR PATHS LAUNCH.',
-          mood: 'cheer',
+          state: 'teaching',
         });
       }
       await wait(reducedMotion ? 0 : LAUNCH_SEQUENCE_DURATION);
@@ -324,7 +372,7 @@ export default function ArcadeSliceApp() {
           tutorialShown.current = true;
           showAssistant({
             message: 'BONK! THAT FLIGHT PATH IS BLOCKED.',
-            mood: 'alert',
+            state: 'teaching',
           });
         }
         return;
@@ -397,15 +445,18 @@ export default function ArcadeSliceApp() {
               cellSize={cellSize}
               commands={commands}
               combo={combo}
+              celebration={celebration}
               disabled={
                 locked ||
                 paused ||
                 introVisible ||
+                startupVisible ||
                 visibleStatus !== 'playing'
               }
               epoch={epoch}
               onBlockPress={handleBlockPress}
               reducedMotion={reducedMotion}
+              staticCelebration={CAPTURE_SCENE === 'victory-sweep'}
             />
           </Profiler>
           {combo > 0 && (
@@ -418,13 +469,11 @@ export default function ArcadeSliceApp() {
             />
           )}
         </View>
-        <View pointerEvents="none" style={styles.floorCaption}>
-          <View style={styles.floorLight} />
-          <Text style={styles.floorCaptionText}>LAUNCH LAB · BAY 07</Text>
-          <View style={[styles.floorLight, styles.floorLightRight]} />
-        </View>
         {assistant && (
-          <RobotMessage message={assistant.message} mood={assistant.mood} />
+          <RobotMessage message={assistant.message} state={assistant.state} />
+        )}
+        {!assistant && celebration === 'robot' && (
+          <RobotMessage message="COMPLETE!" state="victory" />
         )}
       </View>
       <LevelIntro
@@ -437,15 +486,19 @@ export default function ArcadeSliceApp() {
         onResume={() => setPaused(false)}
         visible={paused}
       />
-      {visibleStatus !== 'playing' && (
+      {visibleStatus === 'lost' && (
         <ResultOverlay
-          game={game}
           level={level}
-          onNext={nextLevel}
           onRestart={() => resetLevel(level, levelIndex)}
-          status={visibleStatus}
         />
       )}
+      {visibleStatus === 'won' && celebration === 'result' && (
+        <VictoryReveal
+          level={level}
+          onNext={nextLevel}
+        />
+      )}
+      <BrandSplash visible={startupVisible} />
     </SafeAreaView>
   );
 }
@@ -475,7 +528,6 @@ function Hud({
         accessibilityLabel={`${game.movesRemaining} moves remaining`}
         style={styles.movesModule}
       >
-        <MovesDialIcon />
         <Text style={styles.movesValue}>{game.movesRemaining}</Text>
       </View>
       <Pressable
@@ -581,22 +633,20 @@ function LevelIntro({
           <View style={styles.introSeal}>
             <LabSeal size={58} />
           </View>
-          <Text style={styles.eyebrow}>
-            BAY TEST {String(level.id).padStart(2, '0')}
-          </Text>
+          <Text style={styles.eyebrow}>LEVEL {level.id}</Text>
           <Text accessibilityRole="header" style={styles.introTitle}>
             {level.name.toUpperCase()}
           </Text>
           <View style={styles.introRobot}>
-            <LabRobot mood="ready" size={104} />
+            <LabRobot state="teaching" size={104} />
           </View>
           <View style={styles.missionPlate}>
             <GoalRocketIcon size={34} />
             <Text style={styles.missionText}>
-              Launch {level.goal.target} modules in {level.moveLimit} moves
+              {level.goal.target} launches · {level.moveLimit} moves
             </Text>
           </View>
-          <LabButton label="POWER UP" onPress={onStart} primary />
+          <LabButton label="PLAY" onPress={onStart} primary />
         </View>
       </View>
     </Modal>
@@ -623,15 +673,15 @@ function PauseOverlay({
         <View style={styles.modalPanel}>
           <View style={styles.panelRivetLeft} />
           <View style={styles.panelRivetRight} />
-          <LabRobot mood="ready" size={82} />
+          <LabRobot state="neutral" size={82} />
           <Text accessibilityRole="header" style={styles.modalTitle}>
-            LAB ON HOLD
+            PAUSED
           </Text>
           <Text style={styles.modalSubtitle}>
-            The magnetic chamber is safely paused.
+            Take a breath. The chamber will wait.
           </Text>
-          <LabButton label="RESUME TEST" onPress={onResume} primary />
-          <LabButton label="RESTART BAY" onPress={onRestart} />
+          <LabButton label="RESUME" onPress={onResume} primary />
+          <LabButton label="RESTART" onPress={onRestart} />
         </View>
       </View>
     </Modal>
@@ -639,65 +689,64 @@ function PauseOverlay({
 }
 
 function ResultOverlay({
-  status,
   level,
-  game,
   onRestart,
-  onNext,
 }: Readonly<{
-  status: Exclude<GameStatus, 'playing'>;
   level: ArcadeLevel;
-  game: ArcadeGameState;
   onRestart: () => void;
-  onNext: () => void;
 }>) {
-  const won = status === 'won';
   return (
     <View style={styles.modalBackdrop}>
-      <View
-        style={[
-          styles.modalPanel,
-          won ? styles.winPanel : styles.failurePanel,
-        ]}
-      >
+      <View style={[styles.modalPanel, styles.failurePanel]}>
         <View style={styles.panelRivetLeft} />
         <View style={styles.panelRivetRight} />
-        <LabRobot mood={won ? 'cheer' : 'oops'} size={96} />
+        <LabRobot state="failure" size={96} />
         <Text accessibilityRole="header" style={styles.modalTitle}>
-          {won ? 'LAB TEST COMPLETE!' : 'POWER DEPLETED'}
+          OUT OF MOVES
         </Text>
         <Text style={styles.modalSubtitle}>
-          {won
-            ? `${Math.max(game.goalProgress, level.goal.target)} launches calibrated`
-            : 'The modules are ready for another run.'}
+          The modules are ready for another try.
         </Text>
-        <View style={styles.resultMeter}>
-          <View
-            style={[
-              styles.resultMeterFill,
-              {
-                width: `${Math.min(
-                  100,
-                  (Math.max(game.goalProgress, won ? level.goal.target : 0) /
-                    level.goal.target) *
-                    100,
-                )}%`,
-              },
-            ]}
-          />
+        <Text style={styles.failureGoal}>Goal: {level.goal.target}</Text>
+        <LabButton label="TRY AGAIN" onPress={onRestart} primary />
+      </View>
+    </View>
+  );
+}
+
+function VictoryReveal({
+  level,
+  onNext,
+}: Readonly<{
+  level: ArcadeLevel;
+  onNext: () => void;
+}>) {
+  return (
+    <View pointerEvents="box-none" style={styles.victoryLayer}>
+      <View style={styles.victoryDock}>
+        <View style={styles.victoryRobot}>
+          <LabRobot state="victory" size={88} />
         </View>
-        <LabButton
-          label={
-            won
-              ? level.id === ARCADE_LEVELS.length
-                ? 'RECALIBRATE LEVEL 1'
-                : 'NEXT LAB TEST'
-              : 'TRY AGAIN'
-          }
-          onPress={won ? onNext : onRestart}
-          primary
-        />
-        {won && <LabButton label="REPLAY TEST" onPress={onRestart} />}
+        <View style={styles.victoryCopy}>
+          <Text accessibilityRole="header" style={styles.victoryTitle}>
+            COMPLETE!
+          </Text>
+          <Text style={styles.victorySubtitle}>
+            {level.goal.target}/{level.goal.target}
+          </Text>
+        </View>
+        <Pressable
+          accessibilityLabel="Next level"
+          accessibilityRole="button"
+          onPress={onNext}
+          style={({ pressed }) => [
+            styles.nextButton,
+            pressed && styles.controlPressed,
+          ]}
+        >
+          <Text style={styles.nextButtonText}>NEXT</Text>
+          <Text style={styles.nextButtonArrow}>›</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -777,6 +826,25 @@ function getInitialLevelIndex() {
   return Math.max(0, Math.min(ARCADE_LEVELS.length - 1, requestedLevel - 1));
 }
 
+function createInitialGame(level: ArcadeLevel): ArcadeGameState {
+  const state = createGameState(level);
+  if (CAPTURE_SCENE.startsWith('victory')) {
+    return {
+      ...state,
+      goalProgress: level.goal.target,
+      status: 'won',
+    };
+  }
+  if (CAPTURE_SCENE === 'failure') {
+    return {
+      ...state,
+      movesRemaining: 0,
+      status: 'lost',
+    };
+  }
+  return state;
+}
+
 function getCaptureCombo() {
   if (CAPTURE_SCENE === 'combo2') return 2;
   if (CAPTURE_SCENE === 'combo4') return 4;
@@ -784,14 +852,27 @@ function getCaptureCombo() {
 }
 
 function getCaptureStatus(): GameStatus | null {
-  if (CAPTURE_SCENE === 'victory') return 'won';
+  if (CAPTURE_SCENE.startsWith('victory')) return 'won';
   if (CAPTURE_SCENE === 'failure') return 'lost';
   return null;
 }
 
+function getInitialCelebration(): CelebrationStage {
+  if (CAPTURE_SCENE === 'victory-react') return 'react';
+  if (CAPTURE_SCENE === 'victory-sweep') return 'sweep';
+  if (CAPTURE_SCENE === 'victory-robot') return 'robot';
+  if (
+    CAPTURE_SCENE === 'victory' ||
+    CAPTURE_SCENE === 'victory-result'
+  ) {
+    return 'result';
+  }
+  return 'idle';
+}
+
 function getCaptureAssistant(): AssistantMoment | null {
   if (CAPTURE_SCENE === 'combo4') {
-    return { message: 'REACTOR OVERLOAD!', mood: 'cheer' };
+    return { message: 'REACTOR OVERLOAD!', state: 'overload' };
   }
   return null;
 }
@@ -812,28 +893,22 @@ const styles = StyleSheet.create({
   hud: {
     zIndex: 20,
     width: '100%',
-    minHeight: 74,
+    minHeight: 60,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 9,
-    paddingVertical: 8,
-    borderRadius: 18,
-    borderWidth: 4,
-    borderColor: arcadeColors.cream,
-    backgroundColor: arcadeColors.ink,
+    gap: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
   },
   goalModule: {
-    minWidth: 116,
-    height: 54,
+    minWidth: 108,
+    height: 48,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 9,
-    borderRadius: 13,
-    backgroundColor: '#26485A',
-    borderWidth: 2,
-    borderColor: '#4D7888',
+    gap: 5,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    backgroundColor: arcadeColors.ink,
   },
   hudValue: {
     color: arcadeColors.cream,
@@ -847,29 +922,23 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   movesModule: {
-    minWidth: 85,
-    height: 54,
-    flexDirection: 'row',
+    minWidth: 72,
+    height: 48,
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 7,
-    borderRadius: 13,
-    backgroundColor: '#26485A',
-    borderWidth: 2,
-    borderColor: '#4D7888',
+    justifyContent: 'center',
   },
   movesValue: {
-    color: arcadeColors.sun,
-    fontSize: 29,
-    lineHeight: 34,
+    color: arcadeColors.ink,
+    fontSize: 34,
+    lineHeight: 36,
     fontWeight: '900',
   },
   pauseButton: {
-    width: 54,
-    height: 54,
+    width: 48,
+    height: 48,
     marginLeft: 'auto',
-    paddingBottom: 5,
-    borderRadius: 15,
+    paddingBottom: 4,
+    borderRadius: 13,
     backgroundColor: arcadeColors.labOrangeDark,
   },
   pauseInset: {
@@ -878,10 +947,8 @@ const styles = StyleSheet.create({
     gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 14,
+    borderRadius: 12,
     backgroundColor: arcadeColors.labOrange,
-    borderWidth: 3,
-    borderColor: '#FFB768',
   },
   pauseBar: {
     width: 6,
@@ -899,35 +966,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 10,
-  },
-  floorCaption: {
-    minWidth: 218,
-    height: 28,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 9,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    borderWidth: 3,
-    borderColor: arcadeColors.cream,
-    backgroundColor: arcadeColors.ink,
-  },
-  floorCaptionText: {
-    color: arcadeColors.cream,
-    fontSize: 10,
-    lineHeight: 13,
-    fontWeight: '900',
-    letterSpacing: 1,
-  },
-  floorLight: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: arcadeColors.success,
-  },
-  floorLightRight: {
-    backgroundColor: arcadeColors.sun,
   },
   reactorCallout: {
     position: 'absolute',
@@ -1041,11 +1079,15 @@ const styles = StyleSheet.create({
     borderColor: arcadeColors.cream,
     backgroundColor: '#347A8C',
   },
-  winPanel: {
-    backgroundColor: '#3EA36B',
-  },
   failurePanel: {
     backgroundColor: arcadeColors.labOrangeDark,
+  },
+  failureGoal: {
+    marginBottom: 4,
+    color: arcadeColors.sun,
+    fontSize: 18,
+    lineHeight: 22,
+    fontWeight: '900',
   },
   panelRivetLeft: {
     position: 'absolute',
@@ -1085,18 +1127,73 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     textAlign: 'center',
   },
-  resultMeter: {
-    width: '100%',
-    height: 16,
-    marginBottom: 5,
-    padding: 3,
-    borderRadius: 8,
+  victoryLayer: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 110,
+  },
+  victoryDock: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 136,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingTop: 13,
+    paddingBottom: 20,
+    borderTopWidth: 6,
+    borderTopColor: arcadeColors.sun,
     backgroundColor: arcadeColors.ink,
   },
-  resultMeterFill: {
-    height: '100%',
-    borderRadius: 5,
+  victoryRobot: {
+    width: 78,
+    height: 90,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  victoryCopy: {
+    flex: 1,
+  },
+  victoryTitle: {
+    color: arcadeColors.cream,
+    fontSize: 27,
+    lineHeight: 30,
+    fontWeight: '900',
+    letterSpacing: 0.2,
+  },
+  victorySubtitle: {
+    color: arcadeColors.electric,
+    fontSize: 18,
+    lineHeight: 22,
+    fontWeight: '900',
+  },
+  nextButton: {
+    minWidth: 104,
+    minHeight: 54,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingHorizontal: 14,
+    paddingBottom: 3,
+    borderRadius: 14,
     backgroundColor: arcadeColors.sun,
+    borderBottomWidth: 5,
+    borderBottomColor: arcadeColors.labOrangeDark,
+  },
+  nextButtonText: {
+    color: arcadeColors.ink,
+    fontSize: 17,
+    lineHeight: 21,
+    fontWeight: '900',
+  },
+  nextButtonArrow: {
+    color: arcadeColors.ink,
+    fontSize: 30,
+    lineHeight: 30,
+    fontWeight: '900',
   },
   labButton: {
     width: '100%',

@@ -622,7 +622,12 @@ function Hud({
         style={styles.goalModule}
       >
         <GoalRocketIcon />
-        <Text style={styles.hudValue}>
+        <Text
+          adjustsFontSizeToFit
+          maxFontSizeMultiplier={1.2}
+          numberOfLines={1}
+          style={styles.hudValue}
+        >
           {game.goalProgress}
           <Text style={styles.hudValueTarget}>/{level.goal.target}</Text>
         </Text>
@@ -631,7 +636,14 @@ function Hud({
         accessibilityLabel={`${game.movesRemaining} moves remaining`}
         style={styles.movesModule}
       >
-        <Text style={styles.movesValue}>{game.movesRemaining}</Text>
+        <Text
+          adjustsFontSizeToFit
+          maxFontSizeMultiplier={1.2}
+          numberOfLines={1}
+          style={styles.movesValue}
+        >
+          {game.movesRemaining}
+        </Text>
       </View>
       <Pressable
         accessibilityLabel="Pause game"
@@ -709,7 +721,14 @@ function ReactorCallout({
       ]}
     >
       <View style={styles.reactorDot} />
-      <Text style={styles.reactorText}>{label}</Text>
+      <Text
+        adjustsFontSizeToFit
+        maxFontSizeMultiplier={1.15}
+        numberOfLines={1}
+        style={styles.reactorText}
+      >
+        {label}
+      </Text>
       <View style={styles.reactorDot} />
     </Animated.View>
   );
@@ -733,19 +752,39 @@ function LevelIntro({
     >
       <View style={styles.modalBackdrop}>
         <View style={styles.introPanel}>
-          <Text style={styles.eyebrow}>LEVEL {level.id}</Text>
-          <Text accessibilityRole="header" style={styles.introTitle}>
+          <Text
+            maxFontSizeMultiplier={1.2}
+            numberOfLines={1}
+            style={styles.eyebrow}
+          >
+            LEVEL {level.id}
+          </Text>
+          <Text
+            accessibilityRole="header"
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={1.2}
+            numberOfLines={1}
+            style={styles.introTitle}
+          >
             {level.name.toUpperCase()}
           </Text>
           {level.id === 1 && (
             <View style={styles.introRobot}>
               <LabRobot state="teaching" size={88} />
-              <Text style={styles.introHint}>Launch a clear module.</Text>
+              <Text maxFontSizeMultiplier={1.3} style={styles.introHint}>
+                Launch a clear module.
+              </Text>
             </View>
           )}
           <View style={styles.missionPlate}>
             <GoalRocketIcon size={34} />
-            <Text style={styles.missionText}>{level.goal.target}</Text>
+            <Text
+              maxFontSizeMultiplier={1.2}
+              numberOfLines={1}
+              style={styles.missionText}
+            >
+              {level.goal.target}
+            </Text>
           </View>
           <LabButton label="PLAY" onPress={onStart} primary />
         </View>
@@ -787,10 +826,16 @@ function PauseOverlay({
           <View style={styles.panelRivetLeft} />
           <View style={styles.panelRivetRight} />
           <LabRobot state="neutral" size={82} />
-          <Text accessibilityRole="header" style={styles.modalTitle}>
+          <Text
+            accessibilityRole="header"
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={1.2}
+            numberOfLines={1}
+            style={styles.modalTitle}
+          >
             PAUSED
           </Text>
-          <Text style={styles.modalSubtitle}>
+          <Text maxFontSizeMultiplier={1.3} style={styles.modalSubtitle}>
             Ready when you are.
           </Text>
           <View style={styles.settingsGrid}>
@@ -843,12 +888,23 @@ function ResultOverlay({
           <View style={styles.panelRivetLeft} />
           <View style={styles.panelRivetRight} />
           <LabRobot state="failure" size={82} />
-          <Text accessibilityRole="header" style={styles.modalTitle}>
+          <Text
+            accessibilityRole="header"
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={1.2}
+            numberOfLines={1}
+            style={styles.modalTitle}
+          >
             OUT OF MOVES
           </Text>
-          <Text style={styles.modalSubtitle}>Almost there.</Text>
+          <Text maxFontSizeMultiplier={1.3} style={styles.modalSubtitle}>
+            Almost there.
+          </Text>
           <Text
             accessibilityLabel={`${remaining} launches remaining`}
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={1.2}
+            numberOfLines={1}
             style={styles.failureGoal}
           >
             {remaining} TO GO
@@ -879,10 +935,21 @@ function VictoryReveal({
           <LabRobot state="victory" size={88} />
         </View>
         <View style={styles.victoryCopy}>
-          <Text accessibilityRole="header" style={styles.victoryTitle}>
+          <Text
+            accessibilityRole="header"
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={1.2}
+            numberOfLines={1}
+            style={styles.victoryTitle}
+          >
             COMPLETE!
           </Text>
-          <Text style={styles.victorySubtitle}>
+          <Text
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={1.2}
+            numberOfLines={1}
+            style={styles.victorySubtitle}
+          >
             {level.goal.target}/{level.goal.target} · {game.movesRemaining}{' '}
             MOVES LEFT
           </Text>
@@ -895,7 +962,14 @@ function VictoryReveal({
               pressed && styles.controlPressed,
             ]}
           >
-            <Text style={styles.replayButtonText}>REPLAY</Text>
+            <Text
+              adjustsFontSizeToFit
+              maxFontSizeMultiplier={1.2}
+              numberOfLines={1}
+              style={styles.replayButtonText}
+            >
+              REPLAY
+            </Text>
           </Pressable>
         </View>
         <Pressable
@@ -907,7 +981,14 @@ function VictoryReveal({
             pressed && styles.controlPressed,
           ]}
         >
-          <Text style={styles.nextButtonText}>NEXT</Text>
+          <Text
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={1.2}
+            numberOfLines={1}
+            style={styles.nextButtonText}
+          >
+            NEXT
+          </Text>
           <Text style={styles.nextButtonArrow}>›</Text>
         </Pressable>
       </View>
@@ -931,9 +1012,22 @@ function SettingButton({
         pressed && styles.controlPressed,
       ]}
     >
-      <Text style={styles.settingLabel}>{label}</Text>
+      <Text
+        adjustsFontSizeToFit
+        maxFontSizeMultiplier={1.2}
+        numberOfLines={1}
+        style={styles.settingLabel}
+      >
+        {label}
+      </Text>
       <View style={[styles.settingStatus, value && styles.settingStatusOn]}>
-        <Text style={styles.settingStatusText}>{value ? 'ON' : 'OFF'}</Text>
+        <Text
+          maxFontSizeMultiplier={1.2}
+          numberOfLines={1}
+          style={styles.settingStatusText}
+        >
+          {value ? 'ON' : 'OFF'}
+        </Text>
       </View>
     </Pressable>
   );
@@ -962,6 +1056,9 @@ function LabButton({
         ]}
       >
         <Text
+          adjustsFontSizeToFit
+          maxFontSizeMultiplier={1.2}
+          numberOfLines={1}
           style={[
             styles.labButtonText,
             primary && styles.labButtonTextPrimary,

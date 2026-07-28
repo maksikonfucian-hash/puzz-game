@@ -103,8 +103,8 @@ and lower-left secondary mark remain separable.
 | Press squash | 80 ms |
 | Launch travel | 220 ms |
 | Gravity / magnetic pull | 270 ms |
-| Match collapse | 190 ms |
-| Cascade delay | 80 ms |
+| Match collapse | 220 ms |
+| Cascade delay | 90 ms |
 | Combo readout occupancy | 360 ms |
 
 Transform and opacity animation run through Reanimated shared values. React
@@ -153,7 +153,8 @@ chamber and do not overlap active cells.
 
 - Color is redundant with a unique marking and a consistent high-contrast
   direction plate.
-- Every module exposes color and direction through an accessibility label.
+- Every module exposes family/color, direction, and path availability through
+  an accessibility label.
 - HUD values expose complete spoken labels; icon-only controls expose button
   labels and roles.
 - Direction arrows meet strong light/dark contrast and remain the largest
@@ -161,4 +162,6 @@ chamber and do not overlap active cells.
 - Controls meet the 48 dp target minimum.
 - Reduced Motion is observed from the operating system and avoids travel,
   camera impulse, and particle duration while retaining state feedback.
+- Fixed-height display labels fit to one line and cap decorative scaling at
+  120%; supporting copy may scale to 130%.
 - No effect relies on flicker, color alone, or audio alone.

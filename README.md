@@ -43,6 +43,9 @@ and
 Refinement screenshots, the unedited Level 1 video, before/after comparison,
 performance sample, and full validation are indexed in
 [`artifacts/launch-lab-refinement/README.md`](artifacts/launch-lab-refinement/README.md).
+The final native/runtime, bug, accessibility, code, performance, validation,
+and provenance review is indexed in
+[`artifacts/launch-lab-final-pass/README.md`](artifacts/launch-lab-final-pass/README.md).
 
 ## Run locally
 
@@ -77,8 +80,9 @@ EXPO_PUBLIC_ARCADE_CAPTURE_LEVEL=10 \
 EXPO_PUBLIC_ARCADE_CAPTURE_AUTOPLAY=1 npm start
 ```
 
-These environment switches are inactive in normal builds and do not modify
-gameplay data or engine transitions.
+These environment switches require both an explicit capture flag and
+`__DEV__`; they are inactive in release builds and do not modify gameplay data
+or engine transitions.
 
 ## Validate
 

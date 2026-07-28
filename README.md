@@ -21,6 +21,32 @@ The visual system uses saturated, beveled toy blocks on solid surfaces. The
 slice does not use blur, glassmorphism, pastel gradients, decorative cards, or
 pill-heavy UI.
 
+## Launch Lab visual production
+
+The arcade slice now uses the Launch Lab production system: a warm toy-rocket
+laboratory, physical magnetic launch chamber, five marked rocket-module
+families, large integrated direction plates, local exhaust and energy effects,
+an in-world combo reactor, and a small robot assistant for milestone moments.
+The focused art-refinement pass turns Level 1 into the hero composition:
+Levels 1–3 now open with five populated rows, the frame and HUD are lighter,
+the display name and startup are branded as Launch Lab, module silhouettes are
+more authored, and victory unfolds in four in-world stages. Core launch,
+gravity, match, and cascade rules remain unchanged; every edited level is
+solver validated.
+
+The visual system and accessibility rules are documented in
+[`artifacts/launch-lab/visual-bible.md`](artifacts/launch-lab/visual-bible.md).
+Asset provenance and performance constraints are documented in
+[`artifacts/launch-lab/asset-provenance.md`](artifacts/launch-lab/asset-provenance.md)
+and
+[`artifacts/launch-lab/performance-notes.md`](artifacts/launch-lab/performance-notes.md).
+Refinement screenshots, the unedited Level 1 video, before/after comparison,
+performance sample, and full validation are indexed in
+[`artifacts/launch-lab-refinement/README.md`](artifacts/launch-lab-refinement/README.md).
+The final native/runtime, bug, accessibility, code, performance, validation,
+and provenance review is indexed in
+[`artifacts/launch-lab-final-pass/README.md`](artifacts/launch-lab-final-pass/README.md).
+
 ## Run locally
 
 Node.js 20 is used in CI.
@@ -42,6 +68,21 @@ debug navigation to the UI:
 ```bash
 EXPO_PUBLIC_ARCADE_CAPTURE_LEVEL=10 npm start
 ```
+
+The Launch Lab evidence harness can stage short visual states or replay the
+solver-validated Level 1/10 routes through the normal interaction handler:
+
+```bash
+EXPO_PUBLIC_ARCADE_CAPTURE_LEVEL=10 \
+EXPO_PUBLIC_ARCADE_CAPTURE_SCENE=combo4 npm start
+
+EXPO_PUBLIC_ARCADE_CAPTURE_LEVEL=10 \
+EXPO_PUBLIC_ARCADE_CAPTURE_AUTOPLAY=1 npm start
+```
+
+These environment switches require both an explicit capture flag and
+`__DEV__`; they are inactive in release builds and do not modify gameplay data
+or engine transitions.
 
 ## Validate
 

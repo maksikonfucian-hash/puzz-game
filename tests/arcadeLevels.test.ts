@@ -50,4 +50,37 @@ describe('arcade vertical-slice levels', () => {
       true,
     );
   });
+
+  test('levels 1 to 3 open with at least five populated rows', () => {
+    ARCADE_LEVELS.slice(0, 3).forEach((level) => {
+      expect(
+        new Set(level.blocks.map((block) => block.row)).size,
+      ).toBeGreaterThanOrEqual(5);
+      expect(findMatchIds(level.blocks).size).toBe(0);
+    });
+  });
+
+  test('level 1 teaches launch, gravity and a two-stage cascade in one move', () => {
+    const level = ARCADE_LEVELS[0];
+    const move = resolveMove(
+      createGameState(level),
+      'l1-c1-d0',
+      level.goal.target,
+    );
+
+    expect(move.kind).toBe('success');
+    if (move.kind !== 'success') return;
+
+    expect(move.steps.filter((step) => step.type === 'launch')).toHaveLength(1);
+    expect(
+      move.steps.filter((step) => step.type === 'gravity').length,
+    ).toBeGreaterThan(0);
+    expect(
+      move.steps
+        .filter((step) => step.type === 'match')
+        .map((step) => step.combo),
+    ).toEqual([1, 2]);
+    expect(move.nextState.goalProgress).toBe(1);
+    expect(move.nextState.status).toBe('playing');
+  });
 });

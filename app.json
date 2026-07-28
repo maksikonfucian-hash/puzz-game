@@ -1,9 +1,14 @@
 {
   "expo": {
-    "name": "Arrow Puzzle Game",
+    "name": "Launch Lab",
     "slug": "arrow-puzzle-game",
     "version": "1.0.0",
-    "icon": "./src/assets/app-icon.png",
+    "icon": "./src/arcade/assets/launch-lab-splash.png",
+    "splash": {
+      "image": "./src/arcade/assets/launch-lab-splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#66CFE3"
+    },
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
@@ -11,14 +16,15 @@
       "package": "com.arrowpuzzlegame.app",
       "versionCode": 1,
       "adaptiveIcon": {
-        "foregroundImage": "./src/assets/app-icon.png",
-        "backgroundColor": "#09111F"
+        "foregroundImage": "./src/arcade/assets/launch-lab-splash.png",
+        "backgroundColor": "#66CFE3"
       }
     },
     "ios": {
       "bundleIdentifier": "com.arrowpuzzlegame.app"
     },
     "plugins": [
+      "./plugins/with-launch-lab-splash",
       [
         "expo-audio",
         {

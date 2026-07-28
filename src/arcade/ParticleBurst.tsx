@@ -19,7 +19,7 @@ type Props = Readonly<{
   reducedMotion: boolean;
 }>;
 
-const PARTICLES = Array.from({ length: 10 }, (_, index) => index);
+const PARTICLES = Array.from({ length: 12 }, (_, index) => index);
 
 export function ParticleBurst({
   sequence,
@@ -66,7 +66,7 @@ function Particle({
 
   useEffect(() => {
     progress.value = withTiming(1, {
-      duration: reducedMotion ? 0 : 250 + combo * 22,
+      duration: reducedMotion ? 0 : 280 + combo * 24,
       easing: Easing.out(Easing.cubic),
     });
   }, [combo, progress, reducedMotion]);
@@ -105,7 +105,7 @@ function EnergyRing({
 
   useEffect(() => {
     progress.value = withTiming(1, {
-      duration: reducedMotion ? 0 : 220,
+      duration: reducedMotion ? 0 : 260,
       easing: Easing.out(Easing.cubic),
     });
   }, [progress, reducedMotion]);

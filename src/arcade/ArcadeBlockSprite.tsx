@@ -158,20 +158,20 @@ export const ArcadeBlockSprite = memo(function ArcadeBlockSprite({
 
     const power = Math.min(1.3, 1.1 + command.combo * 0.05);
     matchGlow.value = withSequence(
-      withTiming(1, { duration: reducedMotion ? 0 : 65 }),
-      withTiming(0, { duration: reducedMotion ? 0 : 135 }),
+      withTiming(1, { duration: reducedMotion ? 0 : 90 }),
+      withTiming(0, { duration: reducedMotion ? 0 : 130 }),
     );
     scaleX.value = withSequence(
-      withTiming(power, { duration: reducedMotion ? 0 : 70 }),
+      withTiming(power, { duration: reducedMotion ? 0 : 90 }),
       withTiming(0, {
-        duration: reducedMotion ? 0 : 120,
+        duration: reducedMotion ? 0 : 130,
         easing: Easing.in(Easing.back(1.2)),
       }),
     );
     scaleY.value = withSequence(
-      withTiming(power, { duration: reducedMotion ? 0 : 70 }),
+      withTiming(power, { duration: reducedMotion ? 0 : 90 }),
       withTiming(0, {
-        duration: reducedMotion ? 0 : 120,
+        duration: reducedMotion ? 0 : 130,
         easing: Easing.in(Easing.back(1.2)),
       }),
     );
@@ -314,8 +314,8 @@ export const ArcadeBlockSprite = memo(function ArcadeBlockSprite({
           {
             width: blockSize,
             height: blockSize,
-            backgroundColor: palette.edge,
-            borderRadius: blockSize * 0.17,
+              backgroundColor: palette.edge,
+              borderRadius: familyRadius(block.color, blockSize),
           },
         ]}
       >
@@ -442,6 +442,21 @@ function ModuleFace({
       </G>
     </Svg>
   );
+}
+
+function familyRadius(color: BlockColor, blockSize: number): number {
+  switch (color) {
+    case 'coral':
+      return blockSize * 0.11;
+    case 'cyan':
+      return blockSize * 0.21;
+    case 'lime':
+      return blockSize * 0.08;
+    case 'sun':
+      return blockSize * 0.15;
+    case 'violet':
+      return blockSize * 0.25;
+  }
 }
 
 function SecondaryMarking({

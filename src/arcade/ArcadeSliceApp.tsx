@@ -41,7 +41,6 @@ import {
   BrandSplash,
   GoalRocketIcon,
   LabRobot,
-  LabSeal,
   LaunchLabBackdrop,
   RobotMessage,
   type RobotState,
@@ -72,8 +71,13 @@ import type {
 const LAUNCH_SEQUENCE_DURATION =
   launchLabMotion.press + launchLabMotion.launch;
 const INITIAL_LEVEL_INDEX = getInitialLevelIndex();
-const CAPTURE_SCENE = process.env.EXPO_PUBLIC_ARCADE_CAPTURE_SCENE ?? '';
+const CAPTURE_ENABLED =
+  __DEV__ && process.env.EXPO_PUBLIC_ARCADE_CAPTURE_MODE === '1';
+const CAPTURE_SCENE = CAPTURE_ENABLED
+  ? (process.env.EXPO_PUBLIC_ARCADE_CAPTURE_SCENE ?? '')
+  : '';
 const CAPTURE_AUTOPLAY =
+  CAPTURE_ENABLED &&
   process.env.EXPO_PUBLIC_ARCADE_CAPTURE_AUTOPLAY === '1';
 const CAPTURE_ROUTES: Readonly<Record<number, readonly string[]>> = {
   1: [
@@ -341,7 +345,7 @@ export default function ArcadeSliceApp() {
       playArcadeFeedback(step.combo > 1 ? 'combo' : 'match', step.combo);
       if (step.combo >= 4) {
         showAssistant(
-          { message: 'REACTOR OVERLOAD!', state: 'overload' },
+          { message: 'OVERLOAD!', state: 'overload' },
           900,
         );
       }
@@ -373,7 +377,7 @@ export default function ArcadeSliceApp() {
       if (level.id === 1 && !tutorialShown.current) {
         tutorialShown.current = true;
         showAssistant({
-          message: 'NICE! CLEAR PATHS LAUNCH.',
+          message: 'NICE LAUNCH!',
           state: 'teaching',
         });
       }
@@ -450,7 +454,7 @@ export default function ArcadeSliceApp() {
         if (level.id === 1 && !tutorialShown.current) {
           tutorialShown.current = true;
           showAssistant({
-            message: 'BONK! THAT FLIGHT PATH IS BLOCKED.',
+            message: 'PATH BLOCKED!',
             state: 'concerned',
           });
         }
@@ -684,12 +688,12 @@ function ReactorCallout({
   }));
   const label =
     combo === 1
-      ? 'ENERGY SYNC'
+      ? 'ENERGY!'
       : combo === 2
-        ? 'CHARGE ×2'
+        ? 'COMBO x2'
         : combo === 3
-          ? 'REACTOR ×3'
-          : `OVERLOAD ×${combo}`;
+          ? 'COMBO x3'
+          : `OVERLOAD x${combo}`;
 
   return (
     <Animated.View
@@ -725,21 +729,19 @@ function LevelIntro({
     >
       <View style={styles.modalBackdrop}>
         <View style={styles.introPanel}>
-          <View style={styles.introSeal}>
-            <LabSeal size={58} />
-          </View>
           <Text style={styles.eyebrow}>LEVEL {level.id}</Text>
           <Text accessibilityRole="header" style={styles.introTitle}>
             {level.name.toUpperCase()}
           </Text>
-          <View style={styles.introRobot}>
-            <LabRobot state="teaching" size={104} />
-          </View>
+          {level.id === 1 && (
+            <View style={styles.introRobot}>
+              <LabRobot state="teaching" size={88} />
+              <Text style={styles.introHint}>Launch a clear module.</Text>
+            </View>
+          )}
           <View style={styles.missionPlate}>
             <GoalRocketIcon size={34} />
-            <Text style={styles.missionText}>
-              {level.goal.target} launches · {level.moveLimit} moves
-            </Text>
+            <Text style={styles.missionText}>{level.goal.target}</Text>
           </View>
           <LabButton label="PLAY" onPress={onStart} primary />
         </View>
@@ -785,7 +787,7 @@ function PauseOverlay({
             PAUSED
           </Text>
           <Text style={styles.modalSubtitle}>
-            Launch sequence safely paused.
+            Ready when you are.
           </Text>
           <View style={styles.settingsGrid}>
             <SettingButton
@@ -832,7 +834,7 @@ function ResultOverlay({
       transparent
       visible
     >
-      <View style={styles.modalBackdrop}>
+      <View style={[styles.modalBackdrop, styles.resultBackdrop]}>
         <View style={[styles.modalPanel, styles.failurePanel]}>
           <View style={styles.panelRivetLeft} />
           <View style={styles.panelRivetRight} />
@@ -867,7 +869,7 @@ function VictoryReveal({
   onReplay: () => void;
 }>) {
   return (
-    <View pointerEvents="box-none" style={styles.victoryLayer}>
+    <View pointerEvents="auto" style={styles.victoryLayer}>
       <View style={styles.victoryDock}>
         <View style={styles.victoryRobot}>
           <LabRobot state="victory" size={88} />
@@ -1000,9 +1002,9 @@ function wait(duration: number) {
 }
 
 function getInitialLevelIndex() {
-  const requestedLevel = Number(
-    process.env.EXPO_PUBLIC_ARCADE_CAPTURE_LEVEL ?? '1',
-  );
+  const requestedLevel = CAPTURE_ENABLED
+    ? Number(process.env.EXPO_PUBLIC_ARCADE_CAPTURE_LEVEL ?? '1')
+    : 1;
   if (!Number.isInteger(requestedLevel)) return 0;
   return Math.max(0, Math.min(ARCADE_LEVELS.length - 1, requestedLevel - 1));
 }
@@ -1191,21 +1193,11 @@ const styles = StyleSheet.create({
   },
   introPanel: {
     width: '100%',
-    maxWidth: 370,
+    maxWidth: 330,
     alignItems: 'center',
-    gap: launchLabSpacing.sm,
-    paddingHorizontal: 22,
-    paddingTop: 28,
-    paddingBottom: 22,
-    borderRadius: 25,
-    borderWidth: 6,
-    borderColor: arcadeColors.cream,
-    backgroundColor: arcadeColors.labOrange,
-  },
-  introSeal: {
-    position: 'absolute',
-    top: -30,
-    right: 18,
+    gap: launchLabSpacing.md,
+    paddingHorizontal: 18,
+    paddingVertical: 18,
   },
   eyebrow: {
     color: arcadeColors.ink,
@@ -1216,37 +1208,43 @@ const styles = StyleSheet.create({
   },
   introTitle: {
     color: arcadeColors.cream,
-    fontSize: 30,
-    lineHeight: 34,
+    fontSize: 34,
+    lineHeight: 38,
     fontWeight: '900',
     textAlign: 'center',
-    letterSpacing: 0.4,
-    textShadowColor: arcadeColors.labOrangeDark,
+    letterSpacing: 0.2,
+    textShadowColor: arcadeColors.ink,
     textShadowOffset: { width: 0, height: 3 },
     textShadowRadius: 0,
   },
   introRobot: {
-    height: 105,
-    justifyContent: 'flex-end',
+    minHeight: 116,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  introHint: {
+    color: arcadeColors.cream,
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: '900',
+    textAlign: 'center',
   },
   missionPlate: {
-    width: '100%',
-    minHeight: 58,
+    minWidth: 104,
+    minHeight: 64,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    borderWidth: 3,
-    borderColor: '#4E7180',
+    paddingHorizontal: 18,
+    borderRadius: 18,
     backgroundColor: arcadeColors.ink,
   },
   missionText: {
-    flex: 1,
     color: arcadeColors.cream,
-    fontSize: 15,
-    lineHeight: 19,
+    fontSize: 28,
+    lineHeight: 32,
     fontWeight: '900',
   },
   modalPanel: {
@@ -1261,7 +1259,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#347A8C',
   },
   failurePanel: {
+    maxWidth: 420,
+    paddingBottom: 28,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+    borderBottomWidth: 0,
     backgroundColor: arcadeColors.labOrangeDark,
+  },
+  resultBackdrop: {
+    justifyContent: 'flex-end',
+    paddingHorizontal: 0,
+    paddingBottom: 0,
+    backgroundColor: 'rgba(8, 24, 34, 0.48)',
   },
   failureGoal: {
     marginBottom: 4,
@@ -1356,7 +1365,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    height: 136,
+    minHeight: 154,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,

@@ -97,6 +97,6 @@ export const launchLabMotion = {
   press: 80,
   launch: 220,
   gravity: 270,
-  match: 190,
-  cascadeDelay: 80,
+  match: 220,
+  cascadeDelay: 90,
 } as const;

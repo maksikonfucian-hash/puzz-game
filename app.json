@@ -3,7 +3,7 @@
     "name": "Launch Lab",
     "slug": "arrow-puzzle-game",
     "version": "1.0.0",
-    "icon": "./src/assets/app-icon.png",
+    "icon": "./src/arcade/assets/launch-lab-splash.png",
     "splash": {
       "image": "./src/arcade/assets/launch-lab-splash.png",
       "resizeMode": "contain",
@@ -16,8 +16,8 @@
       "package": "com.arrowpuzzlegame.app",
       "versionCode": 1,
       "adaptiveIcon": {
-        "foregroundImage": "./src/assets/app-icon.png",
-        "backgroundColor": "#09111F"
+        "foregroundImage": "./src/arcade/assets/launch-lab-splash.png",
+        "backgroundColor": "#66CFE3"
       }
     },
     "ios": {
